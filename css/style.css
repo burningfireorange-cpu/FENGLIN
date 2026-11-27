@@ -1,0 +1,617 @@
+/* Architektur-Website – Gestaltung (v3 „Signage“).
+   Leitidee: Bilder und eine kräftige Kopfzeile wie ein Ladenschild. Eckig überall, keine Rundungen.
+   Farben nur über Variablen: :root = hell, html[data-ton="dunkel"] = dunkel (Grundton, Kopfzeile, Platzhalter setzt
+   js/kern.js aus config.js → dunkel.toene). Zeiten und Kurven kommen aus js/config.js; die Werte hier sind Rückfall.
+   Wichtig: Flächen mit Weichzeichner (backdrop-filter) werden selbst animiert, nie ihre Eltern. */
+
+:root {
+  --grund: #edece8;                               /* Seite */
+  --grund-rgb: 237, 236, 232;
+  --flaeche: #ffffff;                             /* Kopfzeile, Textkachel, Knöpfe: massiv weiß */
+  --flaeche-rgb: 255, 255, 255;
+  --text: #1d1d1b;
+  --text-rgb: 29, 29, 27;
+  --leise: #66635d;                               /* Unterzeilen: mind. 4.5 : 1 auf Grund und Kopfzeile */
+  --ph: #dcdad5;                                  /* ruhige Fläche, bis ein Bild geladen ist */
+  --linie: rgba(0, 0, 0, .12);                    /* feine Trennlinien */
+  --neg-grund: #1d1d1b;                           /* Negativ: schwarzes Feld … */
+  --neg-text: #ffffff;                            /* … mit weißem Zeichen */
+  --feld-hover: rgba(0, 0, 0, .04);
+  --x-hover: #000000;
+  --seite-a: .86;                                 /* 關於 / 聯絡 über der Galerie (schwach sichtbar) */
+  --bild-a: .93;                                  /* Hintergrund hinter der Großansicht */
+  --t-ton: 450ms;
+  --t-seite: 380ms;
+  --kurve: cubic-bezier(0.65, 0, 0.35, 1);          /* Bewegen/Wachsen – Werte aus config.js → bewegung */
+  --kurve-rein: cubic-bezier(0.22, 1, 0.36, 1);     /* Erscheinen */
+  --kurve-raus: cubic-bezier(0.64, 0, 0.78, 0);     /* Verschwinden */
+  --kurve-zusammen: cubic-bezier(0.45, 0, 0.15, 1); /* Zusammenziehen */
+  --t-fuellung: 420ms;
+  --abstand: 20px; --rand: 20px;                  /* genau gesetzt von js/kern.js (G.mass) */
+  --rechts: 160px;                                /* vom rechten Fensterrand bis zum Raster */
+  --l-zeichen: 80px; --l-zeichen-en: 50px; --l-luecke: 60px; --l-breite: 130px; --l-strich: 2px; --l-unten: 34px;
+  /* Englisch: Heros (freie Helvetica-Variante), Chinesisch: Studio TC (= Taipei Sans TC Beta Bold, Teilmenge);
+     fonts/schriften.css. Dahinter Systemschriften für Zeichen, die (noch) nicht in der Teilmenge sind. */
+  --schrift: "Heros", "Studio TC", "Helvetica Neue", Helvetica, Arial, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+}
+
+/* Dunkel: Anthrazit statt Schwarz, Schrift warmes Hellgrau. Das Negativ dreht sich um: helles Feld, dunkles Zeichen. */
+html[data-ton="dunkel"] {
+  color-scheme: dark;
+  --grund: #2b2a28;                               /* Rückfall – der echte Ton kommt aus config.js */
+  --grund-rgb: 43, 42, 40;
+  --flaeche: #353432;
+  --flaeche-rgb: 53, 52, 50;
+  --ph: #353432;
+  --text: #e9e7e2;
+  --text-rgb: 233, 231, 226;
+  --leise: #bab6af;
+  --linie: rgba(255, 255, 255, .13);
+  --neg-grund: #e9e7e2;
+  --neg-text: #1f1e1c;
+  --feld-hover: rgba(255, 255, 255, .05);
+  --x-hover: #ffffff;
+  --seite-a: .88;
+  --bild-a: .94;
+}
+
+/* Umschalten hell ↔ dunkel: kurz bekommen alle Flächen und Schriften einen weichen Farbübergang */
+html.ton-wechsel body, html.ton-wechsel body * {
+  transition-property: background-color, color, box-shadow, border-color, fill, stroke, -webkit-text-fill-color, -webkit-text-stroke-color !important;
+  transition-duration: var(--t-ton) !important;
+  transition-timing-function: var(--kurve) !important;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overscroll-behavior: none; }
+body {
+  background: var(--grund);
+  color: var(--text);
+  font-family: var(--schrift);
+  font-size: 17px;
+  line-height: 1.6;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+button { font: inherit; color: inherit; border-radius: 0; -webkit-appearance: none; appearance: none; }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.icon { display: inline-flex; line-height: 0; }
+
+/* Eigener Zeiger (Nachtrag 3): überall dasselbe schlichte Dreieck – die Spitze des normalen Mauszeigers ohne Stiel,
+   hell mit feiner dunkler Kante; Klickpunkt = Spitze (1 1). Nie Hand, Lupe, Textcursor oder andere Zeiger – auch nicht
+   beim Zoomen und Verschieben. Erzeugt von bau/zeiger.py. Bei Touch zeigt der Browser ohnehin keinen Zeiger. */
+html, html *, html *::before, html *::after {
+  cursor: url("zeiger/zeiger.png") 1 1, default !important;
+  cursor: -webkit-image-set(url("zeiger/zeiger.png") 1x, url("zeiger/zeiger@2x.png") 2x) 1 1, default !important;
+  cursor: image-set(url("zeiger/zeiger.png") 1x, url("zeiger/zeiger@2x.png") 2x) 1 1, default !important;
+}
+.ohne-js { padding: 32px; }
+
+/* ------------------------------------------------------------------
+   Leiste rechts (Signage) – vier gleiche Teile über die volle Höhe, ohne Abgrenzung.
+   Kein eigener Hintergrund: dahinter liegt nur die Seite (die Bilder enden vor der Lücke), so ist der Ton exakt
+   derselbe – auch unter der Überlagerung von 關於 / 聯絡. Maße setzt js/kern.js (G.mass).
+   ------------------------------------------------------------------ */
+.leiste {
+  position: fixed; z-index: 50; top: 0; right: 0; bottom: 0;
+  width: var(--l-breite);
+  display: grid; grid-template-rows: repeat(4, 1fr);
+  background: transparent;
+  --l-tinte-rgb: var(--text-rgb); --l-deck: var(--grund);      /* Schrift und Deckfläche (im Menübalken: Anthrazit/Weiß) */
+}
+.leiste.verborgen { visibility: hidden; }
+.l-feld {
+  display: flex; align-items: center; justify-content: center;
+  min-width: 0; min-height: 44px; margin: 0;
+  padding: 0;                             /* Wort genau mittig im Streifen (Breite = Lücke + Zeichen + Lücke) */
+  border: 0; background: transparent; color: rgb(var(--l-tinte-rgb));
+}
+.l-feld:focus-visible { outline: 2px solid rgb(var(--l-tinte-rgb)); outline-offset: -4px; }
+/* die zwei Zeichen senkrecht übereinander (Englisch: das Wort senkrecht gedreht). Zwei gleiche Lagen im selben
+   Rasterfeld: hinten .l-umriss (Kontur in doppelter Breite, nur beim aktiven Wort sichtbar), vorn .l-voll (Füllung).
+   Aktiv: die vordere Füllung hat den Seitenton und deckt die innere Hälfte der Kontur und alle Linien im Inneren ab –
+   übrig bleibt nur die Außenkontur des ganzen Zeichens. Die Form ändert sich beim Wechsel nicht, nur die Farben. */
+.l-wort {
+  display: grid;
+  writing-mode: vertical-rl; text-orientation: mixed;
+  font-family: "Studio TC", var(--schrift);
+  font-size: var(--l-zeichen); font-weight: 700; line-height: 1; letter-spacing: .02em;
+  white-space: nowrap;
+}
+.l-umriss, .l-voll { grid-area: 1 / 1; display: block; }
+/* Chinesisch: die zwei Zeichen als zwei Zeilen übereinander (waagerecht gesetzt, je Zeile ein Zeichen) – so liegt die
+   Tinte genau dort, wo sie gemessen wird (senkrechter Satz verschiebt die Zeichen je nach Größe um ein paar Pixel) */
+.leiste[data-sprache="zh"] .l-wort { writing-mode: horizontal-tb; width: 1em; white-space: normal; word-break: break-all; line-height: 1.02; letter-spacing: 0; text-align: center; }
+/* ein Zeichen je Bereich (Werkzeug „Menü: 1 Zeichen“): sitzt wie 選 im Quadrat – mittig, line-height 1 */
+.leiste[data-sprache="zh"][data-zeichen="1"] .l-wort { line-height: 1; }
+.l-umriss {
+  -webkit-text-stroke: calc(var(--l-strich) * 2) rgba(var(--l-tinte-rgb), 0);
+  -webkit-text-fill-color: rgba(var(--l-tinte-rgb), 0);
+  transition: -webkit-text-stroke-color var(--t-fuellung) var(--kurve), -webkit-text-fill-color var(--t-fuellung) var(--kurve);
+}
+.l-voll {
+  -webkit-text-fill-color: rgba(var(--l-tinte-rgb), 1);
+  transition: -webkit-text-fill-color var(--t-fuellung) var(--kurve);
+}
+.leiste[data-sprache="en"] .l-wort { font-family: var(--schrift); font-size: var(--l-zeichen-en); letter-spacing: 0; }
+.l-feld.aktiv .l-umriss { -webkit-text-stroke-color: rgba(var(--l-tinte-rgb), 1); -webkit-text-fill-color: rgba(var(--l-tinte-rgb), 1); }
+.l-feld.aktiv .l-voll { -webkit-text-fill-color: var(--l-deck); }
+@media (hover: hover) { .l-feld:not(.aktiv):hover .l-voll { -webkit-text-fill-color: rgba(var(--l-tinte-rgb), .72); } }
+.leiste.ohne-bewegung .l-umriss, .leiste.ohne-bewegung .l-voll { transition: none; }
+/* aktiv: Rahmen (Standard) – alle Zeichen gleich gefüllt, der aktive Bereich bekommt einen hohlen Rahmen (feine Linie in der
+   Farbe der Zeichen), eingerückt, nicht bündig mit dem Feld; gleitet beim Wechsel weich (Lage js/leiste.js → rahmenSetzen) */
+.leiste.aktiv-rahmen .l-feld.aktiv .l-umriss { -webkit-text-stroke-color: rgba(var(--l-tinte-rgb), 0); -webkit-text-fill-color: rgba(var(--l-tinte-rgb), 0); }
+.leiste.aktiv-rahmen .l-feld.aktiv .l-voll { -webkit-text-fill-color: rgba(var(--l-tinte-rgb), 1); }
+.l-rahmen {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; pointer-events: none; box-sizing: border-box;
+  border: 2px solid rgb(var(--l-tinte-rgb)); background: transparent;
+  transition: left var(--t-rahmen, 300ms) var(--kurve), top var(--t-rahmen, 300ms) var(--kurve),
+    width var(--t-rahmen, 300ms) var(--kurve), height var(--t-rahmen, 300ms) var(--kurve);
+}
+.l-rahmen[hidden] { display: none; }
+.l-rahmen.ohne-bewegung { transition: none; }
+
+/* ------------------------------------------------------------------
+   圖集 und 作品 – je ein eigener Scrollbereich über das ganze Fenster; das Raster endet vor der Leiste
+   ------------------------------------------------------------------ */
+.wand, .werke {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  overflow-x: hidden; overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;                  /* gleiche Breite in beiden Ansichten → Bilder gleiten ohne Größensprung */
+}
+.wand::-webkit-scrollbar, .werke::-webkit-scrollbar { display: none; }
+.wand { z-index: 1; }
+.werke { z-index: 2; }
+.aus { visibility: hidden; pointer-events: none; }
+body.im-wechsel .wand, body.im-wechsel .werke { pointer-events: none; overflow: hidden; }
+.flaeche { position: relative; }
+
+.w-foto, .wk-foto {
+  position: absolute; display: block;
+  padding: 0; margin: 0; border: 0;
+  overflow: hidden;
+  will-change: transform;
+}
+.w-foto, .wk-foto { background: transparent; }   /* nie graue Platzhalter: bis ein Bild da ist, bleibt sein Platz leer */
+.w-foto img, .wk-foto img {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover;
+}
+.w-foto:focus-visible, .wk-foto:focus-visible, .wk-kachel:focus-visible { outline-offset: -3px; }
+.vor-aufstieg { opacity: 0; }
+
+/* 圖集: beim Darüberfahren kein Namensschild und kein anderer Bildeffekt (Nachtrag 3) */
+
+/* 作品: Titel über jedem Block (feste Zeilenhöhen → die Höhe hängt nicht vom Laden der Schrift ab) */
+.wk-titel {
+  position: absolute;
+  display: flex; align-items: baseline; gap: .9em;
+  padding: clamp(18px, 3vh, 34px) 0 clamp(12px, 1.6vh, 18px);
+  pointer-events: none;
+}
+/* nur Name und Jahr, in der eingestellten Sprache */
+.wk-name {
+  flex: 0 1 auto; min-width: 0; margin: 0;
+  font-size: clamp(24px, 2.1vw, 36px); line-height: 1.3; font-weight: 700; letter-spacing: .06em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.wk-name:lang(en) { letter-spacing: .01em; }
+.wk-jahr {
+  flex: none;
+  font-size: clamp(16px, 1.25vw, 21px); line-height: 1.3; letter-spacing: .04em; color: var(--leise);
+  font-variant-numeric: tabular-nums;
+}
+.wk-jahr[hidden] { display: none; }
+
+/* Textkachel: so groß wie eine Bildkachel, massive Fläche; oben Eckdaten, darunter der Text */
+.wk-kachel {
+  position: absolute; display: block;
+  margin: 0; padding: 0; border: 0;
+  background: var(--flaeche); color: var(--text);
+  text-align: left; overflow: hidden;
+  will-change: transform;
+}
+.wk-k-inhalt {
+  position: absolute; inset: 0;
+  padding: clamp(16px, 1.5vw, 26px);
+  overflow: hidden;
+  font-size: 15px; line-height: 1.75; letter-spacing: .03em;
+}
+.wk-k-inhalt::after {                       /* langer Text: läuft unten weich aus (ganz lesbar in der Großansicht) */
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 72px;
+  background: linear-gradient(rgba(var(--flaeche-rgb), 0), var(--flaeche) 80%);
+}
+@media (hover: hover) { .wk-kachel:hover { box-shadow: inset 0 0 0 2px var(--text); } }
+
+/* Inhalt von Textkachel und Textseite */
+.tx-kopf { margin: 0 0 1.2em; }
+.tx-titel { margin: 0; font-size: 1.6em; line-height: 1.3; font-weight: 700; letter-spacing: .06em; }
+.tx-unter { margin: .3em 0 0; color: var(--leise); font-size: .8em; letter-spacing: .04em; }
+.tx-eckdaten {
+  margin: 0 0 1.1em; padding: 0 0 .9em;
+  border-bottom: 1px solid var(--linie);
+  display: grid; gap: .15em;
+  font-size: .93em;
+}
+.tx-eckdaten { grid-template-columns: max-content 1fr; column-gap: 1em; }
+.tx-zeile { display: contents; }
+.tx-zeile dt { color: var(--leise); }
+.tx-zeile dd { margin: 0; }
+.tx-text p { margin: 0 0 .8em; }
+.tx-text p:last-child { margin-bottom: 0; }
+
+.leer-hinweis {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  padding: 22px 34px; font-size: 19px; letter-spacing: .12em; z-index: 3;
+  background: var(--flaeche);
+}
+
+/* ------------------------------------------------------------------
+   關於 / 聯絡 – Überlagerung neben der Leiste (der Grund liegt auch unter der Leiste: dort ist nur die Seite,
+   der Ton bleibt also derselbe)
+   ------------------------------------------------------------------ */
+.seite {
+  position: fixed; z-index: 30; top: 0; left: 0; right: var(--rechts); bottom: 0;
+  overflow-y: auto; overscroll-behavior: contain;
+  scrollbar-width: none;                       /* nie eine sichtbare Scrollleiste (ihr Streifen wäre ungedimmt) */
+  display: flex; justify-content: center;
+  padding: clamp(24px, 5vh, 64px) 28px clamp(24px, 5vh, 64px) calc(28px + var(--rand));   /* mittig über dem Raster */
+}
+.seite::-webkit-scrollbar { display: none; }
+.seite[hidden] { display: none; }
+.s-grund {
+  position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(var(--grund-rgb), var(--seite-a));
+  -webkit-backdrop-filter: blur(8px) saturate(1.1);
+  backdrop-filter: blur(8px) saturate(1.1);
+}
+
+/* Inhalt mittig, viel Luft (Nachtrag 3) */
+.s-inhalt {
+  position: relative;
+  width: 100%;
+  margin: auto 0;
+  display: flex; justify-content: center;
+  text-align: center;
+  font-size: 19px; line-height: 1.95; letter-spacing: .04em;
+  outline: none;
+}
+.s-tafel { width: 100%; max-width: max(var(--s-foto-b, 640px), 720px); display: flex; flex-direction: column; align-items: center; }
+/* 關於: Foto 3 : 2, etwa 2½ Bildspalten breit; Platzhalter in genau dieser Größe */
+.s-foto { position: relative; width: var(--s-foto-b, 640px); max-width: 100%; aspect-ratio: 3 / 2; background: var(--ph); overflow: hidden; }
+.s-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.s-studio { margin: clamp(18px, 4vh, 56px) 0 0; font-size: clamp(28px, 3.6vw, 64px); line-height: 1.05; font-weight: 700; letter-spacing: -.02em; }
+.s-untertitel { margin: .7em 0 0; font-size: clamp(18px, 1.5vw, 26px); line-height: 1.3; letter-spacing: .14em; }
+.s-untertitel:lang(en) { letter-spacing: .03em; }
+.s-text { max-width: 36em; margin-top: clamp(14px, 3vh, 40px); line-height: 1.85; }
+.s-text:lang(en) { line-height: 1.6; }               /* lateinische Schrift braucht weniger Zeilenabstand */
+.s-text p { margin: 0 0 .7em; }
+/* Team nebeneinander (spart Höhe – 關於 passt ohne Scrollen ins Fenster); am Handy untereinander */
+.s-team { list-style: none; margin: clamp(10px, 2.4vh, 36px) 0 0; padding: 0; display: grid; grid-auto-flow: column; justify-content: center; column-gap: 3.2em; row-gap: .9em; }
+.s-team li { display: flex; flex-direction: column; align-items: center; line-height: 1.4; }
+.s-name { font-weight: 700; }
+.s-rolle { color: var(--leise); font-size: .85em; }
+/* 聯絡: wie ein Schild – groß und fett in der Schrift der Leiste, jede Zeile ein Link; keine Trennlinien */
+.s-kontakt .s-tafel { max-width: none; }
+.s-schild { list-style: none; margin: 0; padding: 0; display: grid; gap: .32em; font-size: clamp(30px, 4.6vw, 76px); line-height: 1.12; }
+.s-zeile {
+  display: inline-block; color: var(--text); text-decoration: none;
+  font-family: "Studio TC", var(--schrift); font-weight: 700; letter-spacing: .01em;
+  overflow-wrap: anywhere;
+}
+.s-kontakt[lang="en"] .s-zeile { font-family: var(--schrift); }
+@media (hover: hover) { .s-zeile:hover { color: rgba(var(--text-rgb), .72); } }
+.s-zeile:focus-visible { outline-offset: 6px; }
+.s-adresse { margin: clamp(32px, 6vh, 60px) 0 0; color: var(--leise); font-size: 17px; letter-spacing: .06em; }
+
+/* ------------------------------------------------------------------
+   Großansicht
+   ------------------------------------------------------------------ */
+.b-ebene { position: fixed; inset: 0; z-index: 60; visibility: hidden; overflow: hidden; touch-action: none; }   /* Gesten macht js/bild.js – die Seite zoomt nie */
+.b-ebene.offen { visibility: visible; }
+.b-grund {
+  position: absolute; inset: 0;
+  background: rgba(var(--grund-rgb), var(--bild-a));
+  -webkit-backdrop-filter: blur(24px) saturate(1.1);
+  backdrop-filter: blur(24px) saturate(1.1);
+}
+.b-buehne { position: absolute; inset: 0; }
+.b-bild { position: absolute; overflow: hidden; background: var(--ph); transform-origin: 0 0; }
+.b-bild img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.b-zoom { position: absolute; inset: 0; transform-origin: 0 0; }
+.b-bild.gezoomt { overflow: visible; background: transparent; }
+.b-bild.gezoomt .b-zoom { will-change: transform; }
+.b-bild .b-gross { opacity: 0; transition: opacity var(--t-scharf, 300ms) var(--kurve-rein); }
+/* Ladeanzeige (großes Bild lädt länger als ~0,15 s): die kleine Fassung weich (Milchglas, keine Pixel) und leicht abgedunkelt,
+   darüber mittig ein feines Quadrat in der hellen Farbe der Palette, das sich von unten mit dem echten Fortschritt füllt */
+.b-bild .b-klein { transition: filter var(--t-scharf, 300ms) var(--kurve); }
+.b-bild.laedt:not(.scharf) .b-klein { filter: blur(var(--b-unschaerfe, 18px)) brightness(.72); transform: scale(1.08); }
+.b-lade {
+  position: absolute; left: 50%; top: 50%; width: calc(var(--q-knopf) * var(--b-lade, 1)); height: calc(var(--q-knopf) * var(--b-lade, 1));
+  transform: translate(-50%, -50%); border: 1.5px solid var(--hell, #ffffff); box-sizing: border-box; overflow: hidden;
+  opacity: 0; pointer-events: none; transition: opacity 180ms var(--kurve-raus);
+}
+.b-bild.laedt:not(.scharf) .b-lade { opacity: 1; transition: opacity 220ms var(--kurve-rein); }
+.b-lade-fuell { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: var(--hell, #ffffff); }
+.b-bild.scharf .b-gross { opacity: 1; }
+/* Textseite: lesbar groß, langer Text scrollt */
+.b-text { position: absolute; background: var(--flaeche); color: var(--text); }
+.b-text-inhalt {
+  position: absolute; inset: 0;
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  padding: clamp(28px, 4vw, 64px) clamp(28px, 4.4vw, 72px);
+  font-size: 19px; line-height: 1.95; letter-spacing: .04em;
+  scrollbar-width: thin;
+}
+.b-text-inhalt:focus-visible { outline-offset: -4px; }
+.b-text-inhalt .tx-eckdaten { font-size: .95em; }
+.b-knopf {
+  position: absolute;
+  width: 72px; height: 72px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; background: var(--flaeche); color: var(--text);
+  box-shadow: 0 0 0 1px var(--linie);
+  transition: background-color .2s var(--kurve), color .2s var(--kurve);
+}
+@media (hover: hover) { .b-knopf:hover:not(:disabled) { background: var(--neg-grund); color: var(--neg-text); } }
+.b-knopf:disabled { opacity: .3 !important; }
+.b-zurueck { left: 24px; top: calc(50% - 36px - 30px); }
+.b-vor { right: 24px; top: calc(50% - 36px - 30px); }
+.b-zu { right: 24px; top: 24px; background: var(--neg-grund); color: var(--neg-text); box-shadow: none; }
+@media (hover: hover) { .b-zu:hover:not(:disabled) { background: var(--x-hover); } }
+.b-schild {
+  position: absolute; left: 50%; bottom: 30px;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 260px);
+  display: flex; align-items: baseline; gap: 16px;
+  font-size: 16px; line-height: 1.3; letter-spacing: .06em; white-space: nowrap;
+}
+.b-name { overflow: hidden; text-overflow: ellipsis; }
+.b-zahl { color: var(--leise); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+
+/* ------------------------------------------------------------------
+   Werkzeuge unten links – klein und unaufdringlich (config.js → werkzeuge.an)
+   ------------------------------------------------------------------ */
+.werkzeug {
+  position: fixed; z-index: 55; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  font-family: "Heros", "Helvetica Neue", Arial, sans-serif;
+  font-size: 12px; line-height: 1.2; letter-spacing: .02em;
+}
+.werkzeug.verborgen, body.bild-offen .werkzeug { visibility: hidden; }
+.wz-auf {
+  width: 28px; height: 28px; margin: 0; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; background: var(--flaeche); color: var(--text);
+  box-shadow: 0 0 0 1px var(--linie);
+  opacity: .55;
+  transition: opacity .2s var(--kurve);
+}
+.wz-auf:hover, .werkzeug.offen .wz-auf { opacity: 1; }
+.wz-tafel {
+  width: 272px; max-height: calc(100vh - 60px); overflow-y: auto;
+  padding: 8px 10px 10px;
+  background: var(--flaeche); color: var(--text);
+  box-shadow: 0 0 0 1px var(--linie), 0 6px 24px rgba(0, 0, 0, .12);
+}
+.wz-tafel[hidden] { display: none; }
+.wz-reihe { display: grid; grid-template-columns: 62px 1fr; align-items: start; gap: 6px; padding: 5px 0; }
+.wz-reihe + .wz-reihe { border-top: 1px solid var(--linie); }
+.wz-titel { padding-top: 5px; color: var(--leise); }
+.wz-knoepfe { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+.wz-knopf {
+  min-width: 26px; height: 24px; margin: 0; padding: 0 6px;
+  border: 0; background: transparent; color: var(--text);
+  box-shadow: inset 0 0 0 1px var(--linie);
+  font-size: 12px; line-height: 1; font-variant-numeric: tabular-nums;
+}
+.wz-knopf:hover { box-shadow: inset 0 0 0 1px var(--text); }
+.wz-knopf.an { background: var(--text); color: var(--grund); box-shadow: none; }
+.wz-knopf.breit { flex: 1 1 100%; }
+.wz-zahl { display: flex; align-items: center; gap: 4px; flex: 1 1 100%; }
+.wz-zahl span:first-child { flex: 1 1 auto; }
+.wz-zahl input {
+  width: 64px; height: 22px; padding: 0 4px; margin: 0;
+  border: 0; box-shadow: inset 0 0 0 1px var(--linie); border-radius: 0;
+  background: var(--grund); color: var(--text);
+  font: inherit; text-align: right; font-variant-numeric: tabular-nums;
+}
+.wz-einheit { color: var(--leise); min-width: 18px; }
+.wz-farbe input[type="color"] { width: 44px; padding: 0; }
+.wz-farbe .wz-knopf { flex: 0 0 auto; }
+.wz-knoepfe-innen { display: flex; align-items: center; gap: 3px; flex: 1 1 100%; }
+.wz-beschr { flex: 1 1 auto; }
+.wz-unter { flex: 1 1 100%; margin-top: 6px; color: var(--leise); font-size: 11px; }
+.wz-erkannt { flex: 1 1 100%; color: var(--leise); font-size: 11px; min-height: 13px; }
+.wz-text input { width: 118px; text-align: left; }
+/* Hinweis, wenn Ladebildschirm 3 nicht wie gewählt laufen kann (z. B. Stufen-Fassungen fehlen): deutlich, als Negativ */
+.wz-hinweis { flex: 1 1 100%; margin: 4px 0 2px; padding: 6px 8px; background: var(--text); color: var(--grund); font-size: 11px; line-height: 1.35; }
+.wz-hinweis[hidden] { display: none; }
+.wz-hinweis p { margin: 0; }
+.wz-hinweis p + p { margin-top: 4px; }
+.wz-auf.wz-warnung { opacity: 1; box-shadow: 0 0 0 2px var(--text); }
+.wz-knopf.wz-klein { padding: 0 4px; font-size: 11px; }
+
+/* Handy-Vorschau: die Seite im Handyrahmen (iframe), mittig über allem; die Werkzeuge bleiben darüber bedienbar */
+.vorschau {
+  position: fixed; inset: 0; z-index: 75;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  background: var(--grund);
+}
+.vs-rahmen {
+  flex: none;
+  padding: 12px;
+  background: #111111;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, .25);
+  transform-origin: center center;
+}
+.vs-seite { display: block; border: 0; background: var(--grund); }
+.vs-schild { margin: 0; font: 12px/1.2 "Heros", Arial, sans-serif; color: var(--leise); letter-spacing: .03em; }
+body.vorschau-offen .werkzeug { z-index: 78; visibility: visible; }
+
+/* ------------------------------------------------------------------
+   Ladebildschirm (Nachtrag 3, js/ladeschirm.js) – Grund im Seitenton (der gewählte Ton), kein Farbwechsel. Linie und
+   Füllung weiß; im hellen Modus die Schriftfarbe (Weiß wäre dort unsichtbar).
+   ------------------------------------------------------------------ */
+:root { --ls-farbe: var(--text); }
+html[data-ton="dunkel"] { --ls-farbe: #ffffff; }
+/* Versteckter Wechsel (js/leiste.js → countdown): 3 · 2 · 1 mittig, Farbe setzt das Skript (helle Palettenfarbe) */
+.geheim-zahl {
+  position: fixed; left: 50%; top: 50%; z-index: 95; transform-origin: 50% 50%; translate: -50% -50%;
+  font-family: var(--schrift); font-weight: 700; line-height: 1; opacity: 0; pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+.ladeschirm {
+  position: fixed; inset: 0; z-index: 80;
+  background: var(--grund);
+  overflow: hidden;
+  user-select: none; -webkit-user-select: none;
+}
+.ladeschirm.ls-durch { background: transparent; pointer-events: none; }   /* Name und Bilder lösen sich ab */
+.ls-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.ls-kontur { fill: var(--ls-farbe); stroke: var(--ls-farbe); stroke-linejoin: round; }
+.ls-deck { fill: var(--grund); }
+.ls-voll, .ls-zahl, .ls-wort { fill: var(--ls-farbe); }
+
+/* Variante 3: kein eigener Grund – dahinter liegt die echte Galerie, gepixelt (harte Pixel) und abgedunkelt. Das Logo ist
+   EINE Fläche: ein Pfad, nur Füllung, voll weiß (auch im hellen Modus – die Galerie ist ja abgedunkelt). */
+:root { --ls-logo: #ffffff; --ls-abdunkeln: #000000; }
+.ladeschirm.ls-v3 { background: transparent; }
+.ls-dunkel { position: absolute; inset: 0; background: var(--ls-abdunkeln); opacity: 0; }
+.ls-logo { position: absolute; transform-origin: 50% 50%; }
+.ls-svg3 { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.ls-flaeche, .ls-zahl3 { fill: var(--ls-logo); stroke: none; }
+.w-foto img.ls-px { image-rendering: crisp-edges; image-rendering: pixelated; }
+/* Variante 3: die ganze Ansicht als EIN Pixelraster – kleine Leinwand, mit harten Pixeln bildschirmfüllend vergrößert
+   (oben links am Fenster ausgerichtet; die letzte Reihe und Spalte ragt über den Rand) */
+/* Variante 4: nur Grund und das Menüquadrat (dieselbe Lage und Farbe wie .m-knopf), das nach links zum Balken wächst;
+   die Zahl darin in der Tinte des Quadrats (Anthrazit bzw. im hellen Modus weiß) */
+.ls4-balken {
+  position: absolute; right: var(--q-rechts); bottom: var(--q-unten);
+  width: var(--q-knopf); height: var(--q-knopf); background: var(--q-grund); overflow: hidden;
+}
+.ls4-mass { position: absolute; left: var(--q-links); top: 0; width: 0; height: 0; }
+.ls4-zahl { position: absolute; top: 0; display: block; overflow: visible; fill: var(--q-tinte); }
+/* Variante 5: Logo in Satoshi (Vektor), nur zwei Farben. Zoom: Grund weiß (hell: Anthrazit = Farbe des Menüknopfs),
+   Schrift und Quadrat im Seitenton – das Quadrat wird zum Seitenhintergrund. Rechteck: Grund im Seitenton, Schrift und
+   Rechteck in der Farbe des Menüknopfs (dunkel weiß, hell Anthrazit), die Zahl darin in seiner Tinte; das Rechteck
+   beschneidet die Zahl (overflow hidden). */
+.ladeschirm.ls5-zoom { background: var(--q-grund); --ls5-tinte: var(--grund); }
+.ladeschirm.ls5-fenster { background: var(--grund); --ls5-tinte: var(--text); }
+.ladeschirm.ls5-rechteck { background: var(--grund); --ls5-tinte: var(--q-grund); }
+.ladeschirm.ls5-rechteck.ls-durch { background: transparent; }
+.ls5-mass { position: absolute; left: var(--q-links); top: calc(var(--q-rand) + env(safe-area-inset-top, 0px)); width: 0; height: 0; }
+.ls5-schrift { position: absolute; left: 0; top: 0; display: block; overflow: visible; fill: var(--ls5-tinte); }
+.ls5-punkt { position: absolute; left: 50%; top: 50%; width: 0; height: 0; background: var(--ls5-tinte); overflow: hidden; visibility: hidden; }
+.ls5-zahl { position: absolute; display: block; overflow: visible; fill: var(--q-tinte); }
+.ls-leinwand { position: absolute; left: 0; top: 0; display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
+
+/* ------------------------------------------------------------------
+   Menüquadrat (PC und Handy gleich, js/leiste.js; html.nav-quadrat, gesetzt von js/kern.js). Nur zwei Farben: der gewählte
+   Anthrazit-Ton und Weiß – dunkel: weißes Quadrat, Zeichen im Seitenton; hell umgekehrt (Anthrazit, Zeichen weiß).
+   Sichtbar gleich weit vom rechten und vom unteren Fensterrand (unten ab der Safari-Leiste bzw. dem sicheren Bereich).
+   Auf: das Quadrat wächst nach oben zu einem hohen Balken (gleiche Breite, gleiche Farbe), darin die vier Bereiche,
+   das Quadrat selbst wird zum X. Maße: js/kern.js → G.quadratMass (config.js → leiste.menue).
+   ------------------------------------------------------------------ */
+:root { --q-grund: var(--anthrazit, #2b2a28); --q-tinte: #ffffff; --q-tinte-rgb: 255, 255, 255; }
+html[data-ton="dunkel"] { --q-grund: #ffffff; --q-tinte: var(--grund); --q-tinte-rgb: var(--grund-rgb); }
+:root {
+  --q-knopf: 56px; --q-rand: 20px; --q-sicht: 0px; --q-zeile: 80px; --q-zeichen: 28px; --q-zeichen-en: 17px; --q-zeichen-knopf: 28px;
+  --q-strich: 1.2px;
+  --q-rechts: calc(var(--q-rand) + env(safe-area-inset-right, 0px));
+  --q-unten: calc(var(--q-rand) + env(safe-area-inset-bottom, 0px) + var(--q-sicht));
+  --q-links: calc(var(--q-rand) + env(safe-area-inset-left, 0px));
+}
+.m-knopf, .m-balken { display: none; }
+html.nav-quadrat .m-knopf {
+  display: flex; align-items: center; justify-content: center;
+  position: fixed; z-index: 58; right: var(--q-rechts); bottom: var(--q-unten);
+  width: var(--q-knopf); height: var(--q-knopf); min-width: 48px; min-height: 48px; margin: 0; padding: 0; border: 0;
+  background: var(--q-grund); color: var(--q-tinte);
+}
+.m-knopf.verborgen { visibility: hidden; }
+.m-zeichen {
+  font-family: "Studio TC", var(--schrift); font-weight: 700; font-size: var(--q-zeichen-knopf); line-height: 1;
+  /* erscheint (Menü zu): ease-out; verschwindet (Menü auf, unten): ease-in, kürzer */
+  transition: opacity var(--t-menue, 250ms) var(--kurve-rein), transform var(--t-menue, 250ms) var(--kurve-rein);
+}
+.m-knopf[data-sprache="en"] .m-zeichen { font-family: var(--schrift); font-size: calc(var(--q-knopf) * .29); letter-spacing: .02em; }
+.m-knopf.ohne-zeichen .m-zeichen { opacity: 0; transition: none; }       /* Ladebildschirm 4: noch ohne 選 */
+.m-x {
+  position: absolute; left: 50%; top: 50%; width: 0; height: 0;
+  opacity: 0; transform: rotate(-90deg) scale(.5);
+  transition: opacity var(--t-menue-aus, 190ms) var(--kurve-raus), transform var(--t-menue-aus, 190ms) var(--kurve-raus);
+}
+.m-x::before, .m-x::after {
+  content: ''; position: absolute; left: calc(var(--q-knopf) * -.23); top: -1.5px; width: calc(var(--q-knopf) * .46); height: 3px;
+  background: currentColor; transform: rotate(45deg);
+}
+.m-x::after { transform: rotate(-45deg); }
+body.menue-offen .m-zeichen { opacity: 0; transform: rotate(90deg) scale(.5);
+  transition: opacity var(--t-menue-aus, 190ms) var(--kurve-raus), transform var(--t-menue-aus, 190ms) var(--kurve-raus); }
+body.menue-offen .m-x { opacity: 1; transform: none;
+  transition: opacity var(--t-menue, 250ms) var(--kurve-rein), transform var(--t-menue, 250ms) var(--kurve-rein); }
+html.bewegung-reduziert .m-zeichen, html.bewegung-reduziert .m-x { transform: none !important; }
+/* der Balken: dieselbe Fläche wie das Quadrat, nach oben verlängert (zu: nur so hoch wie das Quadrat, unter ihm verborgen) */
+html.nav-quadrat .m-balken {
+  display: block; position: fixed; z-index: 57; right: var(--q-rechts); bottom: var(--q-unten);
+  width: var(--q-knopf); height: calc(var(--q-knopf) + 4 * var(--q-zeile));
+  background: var(--q-grund);
+  clip-path: inset(calc(100% - var(--q-knopf)) 0 0 0);
+  visibility: hidden;
+  /* zu: zügig zusammenziehen mit weichem Ende; auf: wachsen (ease-in-out) */
+  transition: clip-path var(--t-menue, 250ms) var(--kurve-zusammen), visibility 0s linear var(--t-menue, 250ms);
+}
+body.menue-offen .m-balken { clip-path: inset(0 0 0 0); visibility: visible;
+  transition: clip-path var(--t-menue, 250ms) var(--kurve), visibility 0s linear 0s; }
+/* daneben tippen schließt (js/leiste.js: Klick außerhalb wird abgefangen) – keine Fläche über der Seite, Scrollen geht weiter */
+/* die vier Bereiche im Balken: Schrift Anthrazit (hell: weiß), aktiver Bereich nur als Umriss */
+html.nav-quadrat .leiste {
+  top: auto; left: auto; right: var(--q-rechts); bottom: calc(var(--q-unten) + var(--q-knopf));
+  width: var(--q-knopf); z-index: 58;
+  grid-template-rows: none; grid-auto-rows: var(--q-zeile);
+  --l-tinte-rgb: var(--q-tinte-rgb); --l-deck: var(--q-grund); --l-strich: var(--q-strich);
+  /* Die Bereiche liegen IM Balken und werden von ihm beschnitten: dieselbe Kante, dieselbe Zeit, dieselbe Kurve wie
+     .m-balken (der Balken ragt genau 4 Zeilen über das Quadrat, die Leiste ist genau diese 4 Zeilen hoch) – nie steht
+     ein Wort außerhalb der Fläche. */
+  clip-path: inset(100% 0 0 0);
+  visibility: hidden;
+  transition: clip-path var(--t-menue, 250ms) var(--kurve-zusammen), visibility 0s linear var(--t-menue, 250ms);
+}
+body.menue-offen .leiste:not(.verborgen) { visibility: visible; clip-path: inset(0 0 0 0);
+  transition: clip-path var(--t-menue, 250ms) var(--kurve), visibility 0s linear 0s; }
+/* Bewegung reduzieren: nur blenden (Balken und Bereiche zusammen) */
+html.bewegung-reduziert.nav-quadrat .m-balken, html.bewegung-reduziert.nav-quadrat .leiste {
+  clip-path: none; opacity: 0;
+  transition: opacity var(--t-menue-aus, 190ms) var(--kurve-raus), visibility 0s linear var(--t-menue-aus, 190ms);
+}
+html.bewegung-reduziert.nav-quadrat body.menue-offen .m-balken, html.bewegung-reduziert.nav-quadrat body.menue-offen .leiste:not(.verborgen) {
+  opacity: 1; transition: opacity var(--t-menue, 250ms) var(--kurve-rein), visibility 0s linear 0s;
+}
+html.nav-quadrat .l-feld { min-width: 0; min-height: 0; padding: 0; background: transparent; }
+html.nav-quadrat .l-wort { font-size: var(--q-zeichen); }
+html.nav-quadrat .leiste[data-sprache="en"] .l-wort { font-size: var(--q-zeichen-en); }
+
+/* ------------------------------------------------------------------
+   Handy-Fassung (bis 760 px Breite): Leiste unten rechts, 2 Bildspalten (Werkzeug: 3), Großansicht mit eigenen Gesten
+   ------------------------------------------------------------------ */
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  .wk-name { font-size: 22px; }
+  .wk-jahr { font-size: 13px; }
+  .wk-k-inhalt { font-size: 13px; padding: 12px; }
+  .seite { padding: 40px 20px 80px; }
+  .s-team { grid-auto-flow: row; }
+  .s-inhalt { font-size: 16px; }
+  .s-schild { font-size: clamp(24px, 8vw, 36px); }
+  .b-knopf { width: 60px; height: 60px; }
+  .b-zurueck { left: 10px; top: auto; bottom: 12px; }
+  .b-vor { right: 10px; top: auto; bottom: 12px; }
+  .b-zu { right: 10px; top: 10px; }
+  .b-schild { bottom: 12px; max-width: calc(100vw - 160px); gap: 10px; font-size: 14px; height: 60px; align-items: center; }
+  .b-text-inhalt { font-size: 16px; padding: 22px 20px; }
+}
