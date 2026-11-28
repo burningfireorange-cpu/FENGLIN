@@ -222,7 +222,8 @@
       if (vorratFertig) return;
       vorratFertig = true;
       var oben0 = s.scrollTop - versatz, vh = s.clientHeight;
-      var abst = function (it) { return it.y >= oben0 ? it.y - oben0 : 1e7 + (oben0 - it.y - it.h); };   // unten zuerst
+      // darüber zuerst (nicht im Vorrat, der nur nach unten reicht), nach Abstand; dann darunter nach Abstand
+      var abst = function (it) { return it.y + it.h <= oben0 ? oben0 - it.y - it.h : 1e7 + Math.max(0, it.y - oben0); };
       zurueck.filter(function (it) { return it.el && it.el.isConnected && it.zurueck; })
         .sort(function (a, b) { return abst(a) - abst(b); })
         .forEach(function (it) { var u = it.zurueck; it.zurueck = null; G.kachelLaden(it.inhalt, u); });

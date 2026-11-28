@@ -312,5 +312,7 @@
     };
   })();
 
-  G.app.start();
+  // erst wissen, ob der Browser AVIF kann (index.html, wenige ms; höchstens 400 ms, sonst JPEG)
+  var gestartet0 = false, los = function () { if (!gestartet0) { gestartet0 = true; G.app.start(); } };
+  if (window.ARCH_AVIF_P && window.ARCH_AVIF == null) { window.ARCH_AVIF_P.then(los); setTimeout(los, 400); } else los();
 })();

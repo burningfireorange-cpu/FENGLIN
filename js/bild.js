@@ -94,7 +94,13 @@
       if (ladeliste[url]) return ladeliste[url];
       var L = { geladen: 0, gesamt: 0, voll: false };
       L.anteil = function () { return L.voll ? 1 : L.gesamt ? Math.min(0.99, L.geladen / L.gesamt) : 0; };
-      var normal = function () { return new Promise(function (ok) { var im = new Image(); im.onload = im.onerror = function () { L.voll = true; ok(url); }; im.src = url; }); };
+      // ohne Strom (oder Fehler): als Bild laden; scheitert eine AVIF-Fassung, die JPEG (Rückfall)
+      var normal = function () { return new Promise(function (ok) {
+        var im = new Image(), u = url;
+        im.onload = function () { L.voll = true; ok(u); };
+        im.onerror = function () { if (/\.avif$/.test(u)) { u = u.replace(/\.avif$/, '.jpg'); im.src = u; } else { L.voll = true; ok(u); } };
+        im.src = u;
+      }); };
       if (!window.fetch || location.protocol === 'file:' || !window.ReadableStream) L.fertig = normal();
       else {
         L.fertig = fetch(url).then(function (r) {
@@ -123,6 +129,25 @@
        die Großansicht offen ist). Doppeltippen zoomt hinein bzw. wieder heraus. Gezoomt verschiebt ein Finger das Bild.
        Wischen blättert erst, wenn das Bild nicht gezoomt ist. */
     var Z = { s: 1, x: 0, y: 0 }, finger = {}, geste = null, letzterTipp = null, klickSperre = 0;
+    /* Handy: nach unten wischen schließt – das Bild folgt dem Finger (etwas kleiner, der Grund wird durchsichtiger); ab
+       B.runterSchwelle (20 %) der Höhe oder schnellem Wisch schließen (von dort aus zurück an den Platz), sonst federt es
+       zurück. runterStand = Lage beim Loslassen (schliessen() startet dort). */
+    var runterStand = null;
+    function runterLage(dy) {
+      var H = window.innerHeight || 1, d = Math.max(0, dy), s = 1 - Math.min(0.25, d / H * 0.4);
+      return { t: 'translate(0px,' + d + 'px) scale(' + s + ')', g: 1 - Math.min(0.7, d / H * 1.2) };
+    }
+    function runterZiehen(dy) {
+      var L = runterLage(dy);
+      aktuell.style.transform = L.t; grund.style.opacity = String(L.g);
+      return L;
+    }
+    function runterZurueck(dy) {
+      var L = runterLage(dy), d = G.bewegung(G.strecke(260, Math.abs(dy))) || 1, fig = aktuell;
+      fig.style.transform = ''; grund.style.opacity = '';
+      G.animiere(fig, [{ transform: L.t }, { transform: 'translate(0px,0px) scale(1)' }], { duration: d, easing: G.kurve.zusammen });
+      G.animiere(grund, [{ opacity: L.g }, { opacity: 1 }], { duration: d, easing: G.kurve.rein });
+    }
     function zoomSetzen(s, x, y, weich) {
       var fig = aktuell;
       if (!fig || !fig._zoom) return;
@@ -188,6 +213,14 @@
         e.preventDefault();
       } else if (geste.art === 'start' && f.typ !== 'mouse' && Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         geste.art = 'wischen';
+      } else if (geste.art === 'start' && f.typ !== 'mouse' && dy > 12 && dy > Math.abs(dx) * 1.2 && aktuell && aktuell._s.art === 'bild') {
+        geste.art = 'runter';
+        if (laufend.length) anhalten();
+      }
+      if (geste.art === 'runter' && aktuell) {
+        runterZiehen(dy);                                 // das Bild folgt dem Finger nach unten
+        e.preventDefault();
+        return;
       }
       if (geste.art === 'wischen' && aktuell) {
         ziehen(dx);                                       // das Bild folgt 1:1 dem Finger, der Nachbar kommt mit herein
@@ -208,6 +241,15 @@
         // liegt noch ein Finger, verschiebt er von hier aus weiter
         if (l.length && Z.s > 1.001) { l[0].x0 = l[0].x; l[0].y0 = l[0].y; geste = { art: 'schieben', x0: Z.x, y0: Z.y }; }
         else geste = null;
+        return;
+      }
+      if (geste.art === 'runter') {
+        geste = null; klickSperre = performance.now() + 400; letzterTipp = null;
+        var H = window.innerHeight || 1, v = dy / Math.max(1, dt);
+        if (dy > (B.runterSchwelle != null ? B.runterSchwelle : 0.2) * H || (v > 0.5 && dy > 30)) {
+          runterStand = runterLage(dy);
+          G.app.zurueck();                                // schließen – von der jetzigen Lage aus
+        } else runterZurueck(dy);
         return;
       }
       if (geste.art === 'wischen') {
@@ -414,7 +456,12 @@
         el.addEventListener('pointerdown', runter);
         el.addEventListener('pointermove', bewegen, { passive: false });
         el.addEventListener('pointerup', hoch);
-        el.addEventListener('pointercancel', function (e) { delete finger[e.pointerId]; if (geste && geste.art === 'wischen' && aktuell) loslassen(0, 0); geste = null; });
+        el.addEventListener('pointercancel', function (e) {
+          var f = finger[e.pointerId]; delete finger[e.pointerId];
+          if (geste && geste.art === 'wischen' && aktuell) loslassen(0, 0);
+          if (geste && geste.art === 'runter' && aktuell && f) runterZurueck(f.y - f.y0);
+          geste = null;
+        });
         el.addEventListener('wheel', rad, { passive: false });
         el.addEventListener('touchmove', function (e) { if (offen && e.touches.length > 1) e.preventDefault(); }, { passive: false });
         document.addEventListener('gesturestart', gesteSperren);
@@ -444,6 +491,9 @@
         grund.style.opacity = '';
         if (auf) G.animiere(grund, [{ opacity: 0 }, { opacity: 1 }], { duration: auf, easing: G.kurve.rein });
         steuerung(true, auf);
+        runterStand = null;
+        var quadrat = G.istQuadrat() && G.leiste && G.leiste.bildX;
+        if (quadrat) G.leiste.bildX(true);              // 選 verwandelt sich ins X (wie beim Aufklappen des Menüs)
         var fig = aktuell, warten = G.warte(auf);
         if (verwandeln(fig, quelle)) {
           var r0 = quelle.getBoundingClientRect(), m = masse(fig._s);
@@ -456,7 +506,7 @@
         } else if (auf) {
           G.animiere(fig, [{ opacity: 0, transform: G.modus === 'voll' ? 'translateY(14px)' : 'none' }, { opacity: 1, transform: 'none' }], { duration: auf, easing: G.kurve.rein });
         }
-        try { knZu.focus({ preventScroll: true }); } catch (e) {}
+        try { (quadrat ? G.leiste.knopf() : knZu).focus({ preventScroll: true }); } catch (e) {}
         return warten;
       },
       /** Blättern (richtung −1 / +1) – bleibt an den Enden stehen. */
@@ -466,23 +516,26 @@
         if (!offen) return Promise.resolve();
         offen = false;
         finger = {}; geste = null;
+        if (G.leiste && G.leiste.bildX) G.leiste.bildX(false);     // X → 選
+        var st = runterStand; runterStand = null;      // nach unten gewischt: von dort aus
         if (Z.s > 1.001) zoomZurueck(false);
         seitenZoomSperren(false);
-        var fig = aktuell, zu = G.blende(B.zu);
+        var fig = aktuell, zu = G.blende(B.zu), g0 = st ? st.g : 1, t0 = st ? st.t : 'translate(0px,0px) scale(1)';
         grund.style.opacity = '0';
+        if (fig && st) fig.style.transform = '';
         var warten = [G.warte(zu)];
-        if (zu) warten.push(G.animiere(grund, [{ opacity: 1 }, { opacity: 0 }], { duration: zu, easing: G.kurve.raus }));
+        if (zu) warten.push(G.animiere(grund, [{ opacity: g0 }, { opacity: 0 }], { duration: zu, easing: G.kurve.raus }));
         steuerung(false, zu);
         if (verwandeln(fig, ziel)) {
           var r1 = ziel.getBoundingClientRect(), m = masse(fig._s);
           var weg1 = Math.max(Math.abs(r1.left - m.left), Math.abs(r1.top - m.top), Math.abs(m.width - r1.width), Math.abs(m.height - r1.height));
           ziel.style.visibility = 'hidden';
           warten.push(G.animiere(fig, [
-            { transform: 'none' },
+            { transform: t0 },
             { transform: 'translate(' + (r1.left - m.left) + 'px,' + (r1.top - m.top) + 'px) scale(' + (r1.width / m.width) + ',' + (r1.height / m.height) + ')' }
           ], { duration: G.bewegung(G.strecke(B.zu, weg1)), easing: G.kurve.zusammen, fill: 'forwards' }));
         } else if (fig) {
-          warten.push(G.animiere(fig, [{ opacity: 1 }, { opacity: 0 }], { duration: zu, easing: G.kurve.raus, fill: 'forwards' }));
+          warten.push(G.animiere(fig, [{ opacity: 1, transform: t0 }, { opacity: 0, transform: t0 }], { duration: zu, easing: G.kurve.raus, fill: 'forwards' }));
         }
         return Promise.all(warten).then(function () {
           if (ziel) ziel.style.visibility = '';

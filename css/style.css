@@ -543,6 +543,9 @@ html.nav-quadrat .m-knopf {
   background: var(--q-grund); color: var(--q-tinte);
 }
 .m-knopf.verborgen { visibility: hidden; }
+/* Großansicht: das Menüquadrat liegt über ihr und ist ihr X (js/leiste.js → bildX); deren eigenes X nur bei der alten Leiste */
+body.bild-offen .m-knopf, body.bild-x .m-knopf { z-index: 62; }
+html.nav-quadrat .b-zu { display: none; }
 .m-zeichen {
   font-family: "Studio TC", var(--schrift); font-weight: 700; font-size: var(--q-zeichen-knopf); line-height: 1;
   /* erscheint (Menü zu): ease-out; verschwindet (Menü auf, unten): ease-in, kürzer */
@@ -560,9 +563,9 @@ html.nav-quadrat .m-knopf {
   background: currentColor; transform: rotate(45deg);
 }
 .m-x::after { transform: rotate(-45deg); }
-body.menue-offen .m-zeichen { opacity: 0; transform: rotate(90deg) scale(.5);
+body.menue-offen .m-zeichen, body.bild-x .m-zeichen { opacity: 0; transform: rotate(90deg) scale(.5);
   transition: opacity var(--t-menue-aus, 190ms) var(--kurve-raus), transform var(--t-menue-aus, 190ms) var(--kurve-raus); }
-body.menue-offen .m-x { opacity: 1; transform: none;
+body.menue-offen .m-x, body.bild-x .m-x { opacity: 1; transform: none;
   transition: opacity var(--t-menue, 250ms) var(--kurve-rein), transform var(--t-menue, 250ms) var(--kurve-rein); }
 html.bewegung-reduziert .m-zeichen, html.bewegung-reduziert .m-x { transform: none !important; }
 /* der Balken: dieselbe Fläche wie das Quadrat, nach oben verlängert (zu: nur so hoch wie das Quadrat, unter ihm verborgen) */
@@ -622,5 +625,11 @@ html.nav-quadrat .leiste[data-sprache="en"] .l-wort { font-size: var(--q-zeichen
   .b-vor { right: 10px; top: auto; bottom: 12px; }
   .b-zu { right: 10px; top: 10px; }
   .b-schild { bottom: 12px; max-width: calc(100vw - 160px); gap: 10px; font-size: 14px; height: 60px; align-items: center; }
+  /* Menüquadrat = X unten rechts: Pfeile in seiner Reihe (gleiche Höhe und Unterkante), „weiter“ links neben ihm, das
+     Schild darüber – nichts überdeckt das Quadrat */
+  html.nav-quadrat .b-zurueck, html.nav-quadrat .b-vor { width: max(var(--q-knopf), 48px); height: max(var(--q-knopf), 48px); bottom: var(--q-unten); }
+  html.nav-quadrat .b-zurueck { left: var(--q-links); }
+  html.nav-quadrat .b-vor { right: calc(var(--q-rechts) + max(var(--q-knopf), 48px) + 10px); }
+  html.nav-quadrat .b-schild { bottom: calc(var(--q-unten) + max(var(--q-knopf), 48px) + 8px); max-width: calc(100vw - 2 * var(--q-rand)); height: auto; }
   .b-text-inhalt { font-size: 16px; padding: 22px 20px; }
 }

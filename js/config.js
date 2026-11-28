@@ -227,7 +227,7 @@ window.ARCH_CONFIG = {
     vorladenBildschirme: 1.5,      // nach oben und unten so viele Bildschirmhöhen bereithalten (geladen und dekodiert)
     platzhalter: { scharf: 300 },  // Kachel lädt noch: winzige Fassung stark unscharf (data/projekte.js → pixel); ist sie da,
                                    //    blendet das Bild in dieser Zeit an Ort und Stelle scharf über (ms, ease-out)
-    vorratReihenOben: 2,           // … und so viele Reihen darüber (圖集 ist nach oben endlos; 0 = nur darunter, schneller)
+    vorratReihenOben: 0,           // … und so viele Reihen darüber (0 = nur darunter; die Kacheln darüber kommen danach zuerst)
     vorratReihen: 2,               // Ladebildschirm wartet NUR auf die Kacheln im ersten Bildschirm + so viele Reihen darunter
                                    //    (bzw. darüber) und die Schriften – keine großen Fassungen, keine Zeit-Obergrenze; der Rest
                                    //    lädt danach im Hintergrund (erst Kacheln in Scrollrichtung, dann die großen Fassungen)
@@ -272,6 +272,7 @@ window.ARCH_CONFIG = {
                                    //    nach einer Geste läuft der Rest des Wegs mit Schwung weiter (ease-out)
     luecke: 40,                    // px – Abstand zwischen zwei Bildern im Streifen (beim Wischen sichtbar)
     schwelle: 0.2,                 // Wischen: ab diesem Anteil der Fensterbreite (oder schnell) zum nächsten Bild
+    runterSchwelle: 0.2,           // Handy: nach unten wischen schließt ab diesem Anteil der Fensterhöhe (oder schnell)
     ladeVerzoegerung: 150,         // ms – erst wenn das große Bild länger lädt: weiche Vorschau + Ladequadrat
     ladeQuadrat: 1,                // Größe des Ladequadrats × Kantenlänge des Menüknopfs
     unschaerfe: 18,                // px – Milchglas der kleinen Fassung, solange das große Bild lädt

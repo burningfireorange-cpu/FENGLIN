@@ -51,7 +51,7 @@
       if (knopf) {
         knopf.querySelector('.m-zeichen').textContent = G.t('menue');
         knopf.setAttribute('data-sprache', G.sprache);
-        knopf.setAttribute('aria-label', menueOffen ? G.t('schliessen') : G.t('menueAuf'));
+        knopf.setAttribute('aria-label', menueOffen || bildX ? G.t('schliessen') : G.t('menueAuf'));
       }
     }
 
@@ -89,10 +89,12 @@
        spielt die NÄCHSTE Variante (V1 → V2 → V3 → V1). Damit das Menü dabei nicht sichtbar auf- und zuklappt, wartet der
        erste Klick „warten“ ms auf einen zweiten; erst dann öffnet sich das Menü. Zwei Klicks = nichts. Tastatur (Enter,
        Leertaste: e.detail 0) und offenes Menü: wie immer sofort. Keine Anzeige der Variante. */
-    var tipps = [], tippUhr = null, zaehlt = false;
+    var tipps = [], tippUhr = null, zaehlt = false, bildX = false;
     function geheimKlick(e) {
       var GH = C.ladeschirm && C.ladeschirm.geheim5;
       if (zaehlt) return;
+      // Großansicht offen: das Quadrat ist ihr X – sofort schließen (kein Menü, kein Warten aufs Dreifachtippen)
+      if (bildX) { tipps = []; clearTimeout(tippUhr); G.app.zurueck(); return; }
       if (!GH || menueOffen || !e || e.detail === 0) { tipps = []; clearTimeout(tippUhr); menue(!menueOffen); return; }
       var jetzt = performance.now();
       tipps = tipps.filter(function (t) { return jetzt - t <= GH.fenster; });
@@ -297,6 +299,18 @@
       },
       /** Menü (im Quadrat) auf / zu (ohne Argument: Zustand). */
       menue: function (an) { if (an == null) return menueOffen; menue(an); },
+      /** Großansicht auf/zu (js/bild.js): das Menüquadrat wird zu ihrem X – 選 verwandelt sich wie beim Aufklappen des
+          Menüs (CSS body.bild-x, gleiche Übergänge); zu: wieder 選. Ein Klick darauf schließt sofort (geheimKlick). */
+      bildX: function (an) {
+        if (an == null) return bildX;
+        bildX = !!an;
+        tipps = []; clearTimeout(tippUhr);
+        if (bildX && menueOffen) menue(false);
+        document.body.classList.toggle('bild-x', bildX);
+        if (knopf) knopf.setAttribute('aria-label', menueOffen || bildX ? G.t('schliessen') : G.t('menueAuf'));
+      },
+      /** Das Menüquadrat (für den Fokus der Großansicht). */
+      knopf: function () { return knopf; },
       knopf: function () { return knopf; },
       /** Ladebildschirm 4: 選 im Quadrat noch nicht zeigen (an = true) bzw. weich erscheinen lassen. */
       zeichenAus: function (an) {

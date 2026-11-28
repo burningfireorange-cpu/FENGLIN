@@ -445,6 +445,11 @@
       if (e && e.type === 'load') G.platzhalterWeg(img);
     };
     img.addEventListener('load', fertig);
+    img.addEventListener('error', function nochmal(e) {
+      img.removeEventListener('error', nochmal);
+      // AVIF kaputt/fehlt: einmal die JPEG-Fassung (Rückfall), sonst zählt der Fehler als fertig
+      if (/\.avif$/.test(url)) { e.stopImmediatePropagation(); img.src = url.replace(/\.avif$/, '.jpg'); return; }
+    });
     img.addEventListener('error', fertig);
     img.src = url;
   };
@@ -583,6 +588,8 @@
   /* ---------------- Projektdaten (data/projekte.js, erzeugt vom Backend) ---------------- */
   var roh = (window.ARCH_DATEN && window.ARCH_DATEN.projekte) || [];
   /* Stufen-Fassungen für Ladebildschirm 3 (bau/stufen.py): Breiten; die kleinste steht als „pixel“ beim Bild. */
+  /** Dateiendung der Bildfassungen: '.avif' (kleiner bei gleicher Optik), wenn vorhanden und der Browser es kann. */
+  G.bildEndung = function (b) { return b && b.avif && window.ARCH_AVIF === true ? '.avif' : '.jpg'; };
   G.stufen = ((window.ARCH_DATEN && window.ARCH_DATEN.stufen) || []).filter(function (x) { return x > 0; });
   function sauber(v) { return String(v == null ? '' : v).trim(); }
   G.projekte = roh.filter(function (p) { return p.bilder && p.bilder.length; }).map(function (p, pi) {
@@ -596,7 +603,9 @@
       bilder: p.bilder.map(function (b, bi) {
         return { pi: pi, bi: bi, name: b.name, v: (b.b && b.h) ? b.b / b.h : 1.5,
           ph: b.pixel || null,                            // winzige Fassung (data:, ≈ 0,5 KB) – unscharfer Platzhalter der Kachel
-          klein: 'media/klein/' + encodeURIComponent(b.name) + '.jpg', gross: 'media/bilder/' + encodeURIComponent(b.name) + '.jpg',
+          // AVIF, wenn „Bestätigen“ es erzeugt hat (b.avif) und der Browser es kann (index.html → ARCH_AVIF), sonst JPEG
+          get klein() { return 'media/klein/' + encodeURIComponent(b.name) + G.bildEndung(b); },
+          get gross() { return 'media/bilder/' + encodeURIComponent(b.name) + G.bildEndung(b); },
           // Ladebildschirm 3: [kleinste (data:), media/stufen/<breite>/…] – nur wenn „Bestätigen“ sie erzeugt hat
           stufen: b.pixel && G.stufen.length ? [b.pixel].concat(G.stufen.slice(1).map(function (w) { return 'media/stufen/' + w + '/' + encodeURIComponent(b.name) + '.jpg'; })) : null };
       })
