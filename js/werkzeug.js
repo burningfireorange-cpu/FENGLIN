@@ -160,9 +160,9 @@
         function () { return G.wahl.get('projektnamen') !== false; },
         function (w) { G.wahl.set('projektnamen', w); });
       zahl(wr, 'abstandOhneTitel', 'ohne: Blockabstand', { einheit: '× Abstand', schritt: 0.5, max: 20 });
-      // … oder fest in px, Handy und PC getrennt (leer = × Abstand wie oben; im Export 15 / 20 aus config.js → export)
-      zahl(wr, 'blockabstandHandy', 'Blockabstand Handy', { einheit: 'px (leer = × Abstand)', schritt: 1, max: 400, leer: true });
-      zahl(wr, 'blockabstandPc', 'Blockabstand PC', { einheit: 'px (leer = × Abstand)', schritt: 1, max: 400, leer: true });
+      // … Handy und PC getrennt, gleiche Einheit (leer = Wert darüber; im Export 15 / 20 aus config.js → export)
+      zahl(wr, 'blockabstandHandy', 'Blockabstand Handy', { einheit: '× Abstand (leer = wie oben)', schritt: 0.5, max: 40, leer: true });
+      zahl(wr, 'blockabstandPc', 'Blockabstand PC', { einheit: '× Abstand (leer = wie oben)', schritt: 0.5, max: 40, leer: true });
 
       // Großansicht: Größe des Ladequadrats (erscheint, wenn ein großes Bild länger als ~0,15 s lädt)
       var gr = reihe('grossansicht', 'Großansicht');

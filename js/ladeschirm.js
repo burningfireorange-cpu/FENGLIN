@@ -936,12 +936,9 @@
         var f = function () { fertig++; letzteAenderung = performance.now(); };
         Promise.resolve(p).then(f, f);
       });
-      function echt(jetzt) {
-        if (!n || jetzt - start > L.sicherung) return 1;
-        var e = fertig / n;
-        if (e >= 0.85 && jetzt - letzteAenderung > 4000) return 1;
-        return e;
-      }
+      // KEINE Zeit-Obergrenze: das Quadrat geht erst auf, wenn der Vorrat (Kacheln im ersten Bildschirm + 2 Reihen, Schriften)
+      // wirklich da ist – nie ein leerer oder halbleerer Bildschirm (ein Bild mit Fehler zählt als fertig)
+      function echt() { return n ? fertig / n : 1; }
       var el = G.el('div', 'ladeschirm ls-v5 ls5-' + richtung);
       el.setAttribute('role', 'progressbar');
       el.setAttribute('aria-label', G.t('studio'));

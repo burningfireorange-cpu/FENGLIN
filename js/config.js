@@ -24,13 +24,13 @@ window.ARCH_CONFIG = {
   export: {
     'palette.standard': 'bisher',        // Anthrazit (gewählter Ton) + Reinweiß, nicht Fontshare
     'werke.titel': false,                // Projektnamen in 作品: aus
-    'werke.blockabstandHandy': 15,       // px – Abstand zwischen den Projektblöcken in 作品, Handy …
-    'werke.blockabstandPc': 20,          // … und PC
+    'werke.blockabstandHandy': 15,       // × Abstand (wie der Regler „ohne: Blockabstand“) – zwischen den Projektblöcken in
+    'werke.blockabstandPc': 20,          //    作品: Handy 15 × 5 = 75 px, PC 20 × 10 = 200 px (Bildabstand 10, Handy × 0,5)
     'scrollen.weich': true,              // Mausrad weich
     'ladeschirm.variante': 5,            // Ladebildschirm 5 …
     'ladeschirm.richtung5': 'zoom',      // … Richtung Zoom …
-    'ladeschirm.schrift5': 'wirbeln',    // … Erscheinungsart Wirbeln …
-    'ladeschirm.wirbelArt5': 'naechster',// … „aktueller + nächster“
+    'ladeschirm.schrift5': 'auftauchen', // … Erscheinungsart Auftauchen (= V1 des versteckten Wechsels) …
+    'ladeschirm.wirbelArt5': 'naechster',// … (Wirbeln, falls gewählt: „aktueller + nächster“ = V2)
     'ladeschirm.schnitt5': 'bold',       // Logo-Schnitt (Satoshi): Bold
     'galerie.spaltenHandy': 3            // Handy: 3 Spalten
   },
@@ -72,7 +72,7 @@ window.ARCH_CONFIG = {
                                    //    'wirbeln' = Fluganzeige (feste Plätze; der Platz, der dran ist, wechselt zufällige Buchstaben)
                                    //    Bei allen: wann das nächste Zeichen startet, hängt am echten Laden; jede Bewegung gleich.
     wirbelArt5: 'aktuell',         // 5 (Wirbeln): 'aktuell' = nur der Platz, der dran ist · 'naechster' = dazu der nächste · 'alle'
-    richtung5: 'fenster',          // 5, Schalter 2: 'fenster' = das Quadrat wird zum Fenster auf die echte Seite und wächst, bis es
+    richtung5: 'zoom',             // 5, Schalter 2 (Standard 'zoom' = V1 mit Auftauchen): 'fenster' = das Quadrat wird zum Fenster auf die echte Seite und wächst, bis es
                                    //    alles füllt (die Bilder tauchen schon dabei auf) · 'zoom' = Quadrat füllt sich zum Seitengrund ·
                                    //    'rechteck' = Rechteck wächst mit dem Laden und zieht sich auf den Menüknopf zusammen
     auftauchen5: 450,              // 5 (Auftauchen): so lange schiebt sich ein Buchstabe herauf (ms, ease-out)
@@ -98,11 +98,11 @@ window.ARCH_CONFIG = {
     zoom5: 950,                    // … dann zoomt das Quadrat auf, bis es den ganzen Bildschirm füllt (erst langsam, dann schneller)
     // --- versteckter Wechsel (auch im Export): dreimal schnell aufs Menüquadrat → Countdown 3 · 2 · 1 → die Seite lädt neu
     //     und spielt die NÄCHSTE Variante (V1 → V2 → V3 → V1). Nur für genau diesen Neustart (sessionStorage, sofort gelöscht);
-    //     normales Öffnen/Neuladen = Standard (im Export V1). Keine Anzeige der Variante. js/leiste.js, js/kern.js (G.wahl) ---
+    //     normales Öffnen/Neuladen = Standard = V1 (Auftauchen / Zoom). Keine Anzeige der Variante. js/leiste.js, js/kern.js (G.wahl) ---
     geheim5: {
       varianten: [
-        { variante: 5, schrift5: 'wirbeln', wirbelArt5: 'naechster', richtung5: 'zoom' },   // V1
-        { variante: 5, schrift5: 'auftauchen', richtung5: 'zoom' },                         // V2
+        { variante: 5, schrift5: 'auftauchen', richtung5: 'zoom' },                         // V1 (Standard)
+        { variante: 5, schrift5: 'wirbeln', wirbelArt5: 'naechster', richtung5: 'zoom' },   // V2
         { variante: 5, schrift5: 'schreiben', richtung5: 'zoom' }                           // V3
       ],
       fenster: 600,                // ms – drei Klicks/Tipps innerhalb dieser Zeit
@@ -225,6 +225,12 @@ window.ARCH_CONFIG = {
     abstand: 10,                   // px – Bildabstand, Seitenrand und Abstand zwischen den Projektblöcken (Werkzeug: 10/20/30/40)
     fugenAbstand: 28,              // px – Fugen, die näher beieinander liegen, gelten als „gleiche Höhe“ (vermieden)
     vorladenBildschirme: 1.5,      // nach oben und unten so viele Bildschirmhöhen bereithalten (geladen und dekodiert)
+    platzhalter: { scharf: 300 },  // Kachel lädt noch: winzige Fassung stark unscharf (data/projekte.js → pixel); ist sie da,
+                                   //    blendet das Bild in dieser Zeit an Ort und Stelle scharf über (ms, ease-out)
+    vorratReihenOben: 2,           // … und so viele Reihen darüber (圖集 ist nach oben endlos; 0 = nur darunter, schneller)
+    vorratReihen: 2,               // Ladebildschirm wartet NUR auf die Kacheln im ersten Bildschirm + so viele Reihen darunter
+                                   //    (bzw. darüber) und die Schriften – keine großen Fassungen, keine Zeit-Obergrenze; der Rest
+                                   //    lädt danach im Hintergrund (erst Kacheln in Scrollrichtung, dann die großen Fassungen)
     entfernenBildschirme: 4,       // weiter entfernte Bilder aus der Seite nehmen
     grossNachladen: true           // danach unbemerkt die großen Fassungen nachladen (schärfer auf hochauflösenden Schirmen)
   },
@@ -233,8 +239,10 @@ window.ARCH_CONFIG = {
   werke: {
     titel: true,                   // Projektnamen über den Blöcken (Werkzeug „Projektnamen in 作品“: an / aus)
     abstandOhneTitel: 3,           // ohne Projektnamen: Abstand zwischen den Blöcken = Bildabstand × Wert …
-    blockabstandHandy: null,       // … oder fest in px (Handy / PC getrennt, Werkzeug „Blockabstand Handy / PC“);
-    blockabstandPc: null,          //    null = Bildabstand × abstandOhneTitel
+    blockabstandHandy: null,       // … Handy und PC getrennt, gleiche Einheit (× Bildabstand; Werkzeug „Blockabstand
+    blockabstandPc: null,          //    Handy / PC“); null = abstandOhneTitel
+    vorladenUm: 6,                 // nach dem Ladebildschirm: Kacheln von 作品 vorladen – zuerst je so viele Nachbarn jedes
+                                   //    sichtbaren Bildes im 圖集 (Sprungziele per Bildklick), dann alle Projekte von oben
     flug: 900,                     // 圖集 → 作品: die Bilder gleiten an ihren Platz im Block
     ausblenden: 520,               // die übrigen Bilder der Galerie blenden aus
     aufsteigenNach: 380,           // danach steigen die restlichen Bilder auf

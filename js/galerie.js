@@ -43,6 +43,9 @@
     var s, flaeche, gebaut = false, aktiv = false, schmutzig = false, halten = false, gehalten = [];
     var stufenHaken = null;     // Ladebildschirm 3: übernimmt neue Kacheln (gepixelt, Stufe für Stufe feiner)
     var fotos = [], M = null, n = 0, abstand = 12, spaltenB = 0;
+    // Ladebildschirm: nur die Kacheln im ersten Bildschirm + vorratReihen Reihen darunter/darüber werden sofort angefragt
+    // (darauf wartet er); die übrigen erst, wenn diese da sind (zurueck), in Scrollrichtung
+    var vorratFertig = false, zurueck = [];
     var items = [], buckets = {}, gerendert = [];
     var unten, oben, versatz = HOEHE / 2, rafWartet = false;
 
@@ -189,10 +192,12 @@
       it.inhalt = img;
       if (!(stufenHaken && stufenHaken(it, img, f))) {
         it.bereit = G.bildBereit(img);
-        img.src = f.klein;
+        if (halten && !vorratFertig && !imVorrat(it)) { it.zurueck = f.klein; zurueck.push(it); }   // kommt nach dem Vorrat
+        else G.kachelLaden(img, f.klein);
         img.classList.add('vor-aufstieg');    // bis es aufsteigt: nur die ruhige Fläche seines Platzes
       }
       b.appendChild(img);
+      if (!(img.complete && img.naturalWidth)) G.platzhalter(b, f.ph);   // unscharfe Fassung, bis die Kachel da ist
       it.el = b;
       flaeche.appendChild(b);
       gerendert.push(it);
@@ -201,6 +206,28 @@
       if (beobachter) beobachter.observe(b); else aufsteigenLassen([it]);
     }
 
+    /** Gehört die Kachel zum Vorrat des Ladebildschirms? Erster Bildschirm + vorratReihen Reihen darunter und darüber
+        (eine Reihe = typische Kachelhöhe: Spaltenbreite / mittleres Seitenverhältnis + Bildabstand). */
+    function imVorrat(it) {
+      var vs = fotos.map(function (f) { return f.v; }).sort(function (a, b) { return a - b; });
+      var reihe = spaltenB / (vs.length ? vs[vs.length >> 1] : 1) + abstand;
+      var R = (K.vorratReihen != null ? K.vorratReihen : 2) * reihe;
+      var RO = (K.vorratReihenOben != null ? K.vorratReihenOben : (K.vorratReihen != null ? K.vorratReihen : 2)) * reihe;
+      var oben0 = s.scrollTop - versatz, vh = s.clientHeight;
+      return it.y < oben0 + vh + R && it.y + it.h > oben0 - RO;
+    }
+    /** Der Vorrat ist da: die zurückgehaltenen Kacheln anfragen – zuerst in Scrollrichtung (nach unten, nach Abstand),
+        dann darüber. Danach (G.kachelnOffen = 0) kommen die großen Fassungen (G.nachladen). */
+    function zurueckLaden() {
+      if (vorratFertig) return;
+      vorratFertig = true;
+      var oben0 = s.scrollTop - versatz, vh = s.clientHeight;
+      var abst = function (it) { return it.y >= oben0 ? it.y - oben0 : 1e7 + (oben0 - it.y - it.h); };   // unten zuerst
+      zurueck.filter(function (it) { return it.el && it.el.isConnected && it.zurueck; })
+        .sort(function (a, b) { return abst(a) - abst(b); })
+        .forEach(function (it) { var u = it.zurueck; it.zurueck = null; G.kachelLaden(it.inhalt, u); });
+      zurueck = [];
+    }
     /** Große Fassung im Hintergrund nachladen (G.nachladen); braucht die Kachel mehr Pixel, still tauschen. */
     function grossVormerken(it) {
       var f = fotos[it.fi];
@@ -286,6 +313,12 @@
         s.appendChild(flaeche);
         document.getElementById('buehne').appendChild(s);
         s.addEventListener('scroll', planen, { passive: true });
+        // ruht das Scrollen: 作品-Vorladen neu ordnen (Bilder rund um die jetzt sichtbaren zuerst)
+        var vorUhr = null;
+        s.addEventListener('scroll', function () {
+          clearTimeout(vorUhr);
+          vorUhr = setTimeout(function () { if (aktiv && G.nachladen.laeuft()) G.wand.werkeVorladen(); }, 400);
+        }, { passive: true });
         G.weich.anmelden(s);                  // Mausrad weich (js/scroll.js)
         window.addEventListener('resize', beiResize);
         G.wahl.bei('abstand', beiResize);
@@ -361,7 +394,24 @@
       },
       /** Alles, was vorgehalten wird (Bildschirm und je 1,5 Bildschirme darüber und darunter): die bereit-Versprechen
           (geladen UND dekodiert) – der Ladebildschirm zeigt daran den echten Fortschritt. */
-      vorrat: function () { return gerendert.filter(function (it) { return it.bereit; }).map(function (it) { return it.bereit; }); },
+      vorrat: function () {
+        var liste = gerendert.filter(function (it) { return it.bereit && !it.zurueck; }).map(function (it) { return it.bereit; });
+        if (!vorratFertig) Promise.all(liste).then(zurueckLaden, zurueckLaden);
+        return liste;
+      },
+      /** Kacheln von 作品 im Hintergrund vorladen (G.nachladen.vorab, vor den großen Fassungen, nie beim Scrollen):
+          zuerst die Bilder rund um jedes sichtbare Bild in 圖集 (dorthin springt ein Bildklick; Nachbarn im Projekt nach
+          Abstand), dann alle Projekte von oben nach unten. Wird neu geplant, wenn das Scrollen im 圖集 ruht. */
+      werkeVorladen: function () {
+        var urls = [], hat = {}, add = function (f) { if (f && !hat[f.klein]) { hat[f.klein] = 1; urls.push(f.klein); } };
+        var ziele = aktiv ? this.sichtbareFotos() : [];
+        var R = (C.werke.vorladenUm != null ? C.werke.vorladenUm : 6);
+        for (var d = 0; d <= R; d++) ziele.forEach(function (q) {
+          var bs = G.projekte[q.pi].bilder; add(bs[q.bi - d]); add(bs[q.bi + d]);
+        });
+        G.projekte.forEach(function (p) { p.bilder.forEach(add); });
+        G.nachladen.vorab(urls);
+      },
       /** Bilder der Wand, die gerade im Scrollbereich zu sehen sind (optional nur eines Projekts). */
       sichtbareFotos: function (pi) {
         var b = s.getBoundingClientRect(), out = [];
@@ -433,6 +483,7 @@
           img.decoding = 'async';
           img.alt = '';
           el.appendChild(img);
+          G.platzhalter(el, f.ph);                 // unscharfe Fassung, bis die Kachel da ist
           flaeche.appendChild(el);
           var it = { art: 'bild', pi: pi, bi: bi, f: f, el: el, img: img, auf: img, bereit: G.bildBereit(img) };
           items.push(it); b.items.push(it);
@@ -474,10 +525,11 @@
       // größerer Abstand zwischen den Blöcken (Bildabstand × werke.abstandOhneTitel); das Einrasten nimmt dann den Anfang
       // des Blocks (b.oben = Oberkante der ersten Bilder minus Seitenrand)
       var mitTitel = G.wahl.get('projektnamen') !== false;
-      // (fest in px, Handy und PC getrennt: werke.blockabstandHandy / blockabstandPc – im Export 15 / 20)
+      // (Handy und PC getrennt, × Bildabstand wie der Regler: werke.blockabstandHandy / blockabstandPc – im Export 15 / 20)
       var faktor = Number(G.wahl.get('abstandOhneTitel')) || C.werke.abstandOhneTitel || 3;
-      var fest = G.wahl.get(G.istHandy() ? 'blockabstandHandy' : 'blockabstandPc');
-      var ohne = fest != null && fest !== '' && Number(fest) >= 0 ? Number(fest) : Math.round(M.abstand * faktor);
+      var eigen = G.wahl.get(G.istHandy() ? 'blockabstandHandy' : 'blockabstandPc');
+      if (eigen != null && eigen !== '' && Number(eigen) >= 0) faktor = Number(eigen);
+      var ohne = Math.round(M.abstand * faktor);
       var n = M.n, sb = M.spaltenB, ab = M.abstand, y = mitTitel ? 0 : M.rand, luecke = mitTitel ? blockAbstand() : ohne;
       bloecke.forEach(function (b, bnr) {
         b.oben = mitTitel ? y : Math.max(0, y - M.rand);
@@ -539,7 +591,7 @@
     }
     function laden(it) {
       if (it.art === 'bild' && !it.img.getAttribute('src')) {
-        it.img.src = it.f.klein;
+        G.kachelLaden(it.img, it.f.klein);
         G.nachladen.dazu(it.f.gross, G.nachladen.laeuft(), G.brauchtGross(it.w) ? function () { G.grossTauschen(it.img, it.f.gross); } : null);
       }
       return it.bereit;
@@ -715,10 +767,22 @@
       },
       aufsteigen: aufsteigen,
       laden: laden,
-      /** Bildschirm und je 1,5 Bildschirme darüber und darunter laden; → bereit-Versprechen (für den Ladebildschirm). */
+      /** Sprung (Bildklick): die Kacheln rund um das Ziel zuerst laden – Fenster und je ein Bildschirm darüber/darunter,
+          nach Abstand zum Ziel (sonst zur Fenstermitte). */
+      ladenUm: function (ziel) {
+        var st = s.scrollTop, vh = s.clientHeight, cy = ziel ? ziel.y + ziel.h / 2 : st + vh / 2;
+        items.filter(function (it) { return it.art === 'bild' && !it.weg && it.y < st + 2 * vh && it.y + it.h > st - vh; })
+          .sort(function (a, b) { return Math.abs(a.y + a.h / 2 - cy) - Math.abs(b.y + b.h / 2 - cy); })
+          .forEach(laden);
+      },
+      /** Vorrat des Ladebildschirms: Bildschirm + vorratReihen Reihen darunter und darüber laden (eine Reihe = mittlere
+          Kachelhöhe + Bildabstand); → bereit-Versprechen. Der Rest lädt danach beim Scrollen (beobLaden). */
       vorrat: function () {
-        var st = s.scrollTop, vh = s.clientHeight, v = K.vorladenBildschirme * vh;
-        return items.filter(function (it) { return it.art === 'bild' && !it.weg && it.y < st + vh + v && it.y + it.h > st - v; })
+        var hs = items.filter(function (it) { return it.art === 'bild'; }).map(function (it) { return it.h; }).sort(function (a, b) { return a - b; });
+        var reihe = (hs.length ? hs[hs.length >> 1] : 200) + (M ? M.abstand : 10);
+        var st = s.scrollTop, vh = s.clientHeight, v = (K.vorratReihen != null ? K.vorratReihen : 2) * reihe;
+        var vo = (K.vorratReihenOben != null ? K.vorratReihenOben : (K.vorratReihen != null ? K.vorratReihen : 2)) * reihe;
+        return items.filter(function (it) { return it.art === 'bild' && !it.weg && it.y < st + vh + v && it.y + it.h > st - vo; })
           .map(function (it) { laden(it); return it.bereit; });
       },
       /** Scrollstelle, an der 作品 für Projekt pi beginnt: Titel oben bündig unter der Kopfzeile. Wäre das Bild bi dann
@@ -845,6 +909,7 @@
       var ohne = sichtbar.filter(function (it) { return !fluege.some(function (f) { return f.it === it; }); });
       if (ankerIt && sichtbar.indexOf(ankerIt) < 0) sichtbar = sichtbar.concat([ankerIt]);
       var bereit = Promise.all(fluege.map(function (f) { return wk.laden(f.it); }));
+      wk.ladenUm(ankerIt || null);                     // die Kacheln rund um das Ziel zuerst (vor dem Beobachter)
       return Promise.race([bereit, G.warte(250)]).then(function () {
         var dauer = 0, aus = G.blende(W.ausblenden);
         fluege.forEach(function (f) {

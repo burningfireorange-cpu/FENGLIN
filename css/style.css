@@ -183,6 +183,15 @@ body.im-wechsel .wand, body.im-wechsel .werke { pointer-events: none; overflow: 
 }
 .w-foto:focus-visible, .wk-foto:focus-visible, .wk-kachel:focus-visible { outline-offset: -3px; }
 .vor-aufstieg { opacity: 0; }
+/* Platzhalter: winzige Fassung stark unscharf hinter dem Bild (js/kern.js → G.platzhalter) – sichtbar, solange das Bild
+   fehlt (auch wenn es noch auf sein Aufsteigen wartet: nie eine leere Fläche); unter dem Ladebildschirm verdeckt */
+.w-foto img, .wk-foto img { position: relative; z-index: 1; }
+.kachel-ph {
+  position: absolute; inset: -16%; z-index: 0;
+  background-size: cover; background-position: center;
+  filter: blur(var(--ph-unschaerfe, 14px));
+  pointer-events: none;
+}
 
 /* 圖集: beim Darüberfahren kein Namensschild und kein anderer Bildeffekt (Nachtrag 3) */
 

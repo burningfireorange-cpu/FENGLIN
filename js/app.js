@@ -164,7 +164,10 @@
 
       function weiter() {
         gestartet = true;
-        setTimeout(G.nachladen.start, 600);          // danach unbemerkt die großen Fassungen
+        setTimeout(function () {                      // danach unbemerkt: Kacheln von 作品, dann die großen Fassungen
+          G.wand.werkeVorladen();
+          G.nachladen.start();
+        }, 600);
         if (ziel.b != null) setTimeout(function () { gehe(ziel, 'push'); }, 200);
       }
       if (!(G.ladeschirm && G.ladeschirm.noetig())) {

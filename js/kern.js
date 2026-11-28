@@ -433,10 +433,73 @@
      Erst wenn die Seite steht (nach dem Ladebildschirm), holt der Browser im Hintergrund die großen Fassungen
      (media/bilder) der Bilder in der Nähe – höchstens zwei gleichzeitig, mit niedriger Priorität. Die Großansicht ist
      dann sofort scharf; wo eine Kachel mehr Pixel braucht als die kleine Fassung hat, wird sie still getauscht. */
+  /* Kacheln (kleine Fassungen) laden: gezählt, damit die großen Fassungen erst danach kommen (Kacheln zuerst). Eine Kachel
+     gilt höchstens 15 s als offen (falls ein Laden ohne Ereignis abbricht). */
+  var kachelnOffen = [];
+  G.kachelLaden = function (img, url) {
+    var x = { img: img, t: performance.now() };
+    kachelnOffen.push(x);
+    var fertig = function (e) {
+      var i = kachelnOffen.indexOf(x); if (i >= 0) kachelnOffen.splice(i, 1);
+      img.removeEventListener('load', fertig); img.removeEventListener('error', fertig);
+      if (e && e.type === 'load') G.platzhalterWeg(img);
+    };
+    img.addEventListener('load', fertig);
+    img.addEventListener('error', fertig);
+    img.src = url;
+  };
+  /* Platzhalter (überall, wo Kacheln nachladen – 圖集 und 作品): statt einer leeren/grauen Fläche sofort die winzige Fassung
+     des Bildes, stark unscharf (span.kachel-ph hinter dem Bild; CSS). Ist die Kachel da und schon zu sehen, wird das Bild
+     an Ort und Stelle scharf übergeblendet (config.js → galerie.platzhalter.scharf, ease-out), dann geht der Platzhalter. */
+  G.platzhalter = function (kachel, url) {
+    if (!url || !kachel) return;
+    var ph = G.el('span', 'kachel-ph');
+    ph.setAttribute('aria-hidden', 'true');
+    ph.style.backgroundImage = 'url("' + url + '")';
+    kachel.appendChild(ph);
+  };
+  G.kachelStat = { ueberblendet: 0 };
+  G.platzhalterWeg = function (img) {
+    var k = img.parentNode, ph = k && k.querySelector ? k.querySelector('.kachel-ph') : null;
+    if (!ph) return;
+    var weg = function () { if (ph.parentNode) ph.parentNode.removeChild(ph); };
+    // Unter dem Ladebildschirm (oder nicht im Dokument): Platzhalter einfach weg – die Bilder tauchen danach wie gewohnt
+    // auf. Sonst stand der Platzhalter sichtbar da: das Bild blendet an Ort und Stelle scharf darüber (es steigt nicht mehr
+    // auf, die Welle lässt es aus), dann geht der Platzhalter.
+    if (!img.isConnected || !img.animate || (G.ladeschirm && G.ladeschirm.laeuft && G.ladeschirm.laeuft())) { weg(); return; }
+    var d = G.blende((C.galerie.platzhalter || {}).scharf || 300);
+    (img.decode ? img.decode() : Promise.resolve()).then(null, function () {}).then(function () {
+      if (!img.isConnected) { weg(); return; }
+      if (G.welle) G.welle.heraus([img]);
+      if (img.getAnimations) img.getAnimations().forEach(function (a) { a.cancel(); });
+      img.classList.remove('vor-aufstieg');
+      G.kachelStat.ueberblendet++;
+      G.animiere(img, [{ opacity: 0 }, { opacity: 1 }], { duration: d, easing: G.kurve.rein }).then(weg);
+    });
+  };
+  G.kachelnOffen = function () {
+    var jetzt = performance.now();
+    kachelnOffen = kachelnOffen.filter(function (x) { return jetzt - x.t < 15000; });
+    return kachelnOffen.length;
+  };
+  // zuletzt gescrollt (irgendein Scrollbereich): solange gescrollt wird, ruht das Nachladen der großen Fassungen
+  var letzterScroll = -1e9;
+  document.addEventListener('scroll', function () { letzterScroll = performance.now(); }, { capture: true, passive: true });
+
   G.nachladen = (function () {
-    var schlange = [], laufend = 0, stand = {}, an = false, MAX = 2;
+    var schlange = [], vorab = [], laufend = 0, stand = {}, an = false, MAX = 2, uhr = null;
     function weiter() {
       if (!an) return;
+      // erst alle sichtbaren/gebrauchten Kacheln, nie während des Scrollens (das Scrollen wird nicht gebremst)
+      if ((schlange.length || vorab.length) && (G.kachelnOffen() > 0 || performance.now() - letzterScroll < 250)) {
+        if (!uhr) uhr = setTimeout(function () { uhr = null; weiter(); }, 200);
+        return;
+      }
+      // zuerst die vorgemerkten Kacheln (作品), dann die großen Fassungen
+      while (laufend < MAX && vorab.length) {
+        var v = vorab.shift();
+        if (!stand[v]) laden({ url: v });
+      }
       while (laufend < MAX && schlange.length) {
         var x = schlange.shift();
         if (stand[x.url]) { if (stand[x.url] === 'da' && x.fertig) x.fertig(); continue; }
@@ -469,8 +532,10 @@
         if (schlange.length > 400) schlange.length = 400;
         weiter();
       },
+      /** Kacheln (kleine Fassungen) vor den großen Fassungen vorladen – die Liste ersetzt die bisherige (neue Reihenfolge). */
+      vorab: function (urls) { vorab = urls.filter(function (u) { return !stand[u]; }); weiter(); },
       da: function (url) { return stand[url] === 'da'; },
-      _stand: function () { var z = { da: 0, laeuft: 0 }; for (var k in stand) z[stand[k]] = (z[stand[k]] || 0) + 1; z.schlange = schlange.length; return z; }
+      _stand: function () { var z = { da: 0, laeuft: 0 }; for (var k in stand) z[stand[k]] = (z[stand[k]] || 0) + 1; z.schlange = schlange.length; z.vorab = vorab.length; return z; }
     };
   })();
   /** Braucht eine Kachel dieser Breite (CSS-px) die große Fassung? (kleine Fassung: 720 px breit) */
@@ -530,6 +595,7 @@
       hatText: !!(info.text.zh || info.text.en),        // in irgendeiner Sprache (dann wird die Kachel gebaut)
       bilder: p.bilder.map(function (b, bi) {
         return { pi: pi, bi: bi, name: b.name, v: (b.b && b.h) ? b.b / b.h : 1.5,
+          ph: b.pixel || null,                            // winzige Fassung (data:, ≈ 0,5 KB) – unscharfer Platzhalter der Kachel
           klein: 'media/klein/' + encodeURIComponent(b.name) + '.jpg', gross: 'media/bilder/' + encodeURIComponent(b.name) + '.jpg',
           // Ladebildschirm 3: [kleinste (data:), media/stufen/<breite>/…] – nur wenn „Bestätigen“ sie erzeugt hat
           stufen: b.pixel && G.stufen.length ? [b.pixel].concat(G.stufen.slice(1).map(function (w) { return 'media/stufen/' + w + '/' + encodeURIComponent(b.name) + '.jpg'; })) : null };
