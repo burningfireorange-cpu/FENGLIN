@@ -3,7 +3,7 @@
    media/stufen/<breite>/<name>.jpg
    (Ladebildschirm 3; die kleinste Stufe steht als „pixel“ direkt hier). */
 window.ARCH_DATEN = {
- "erzeugt": "2026-11-27 15:21",
+ "erzeugt": "2026-11-29 22:34",
  "projekte": [
   {
    "id": "Cornelius-Street",
@@ -17,7 +17,7 @@ window.ARCH_DATEN = {
     "ort": "",
     "ort_en": "",
     "flaeche_ping": "",
-    "jahr": "",
+    "jahr": "2021",
     "art": "",
     "art_en": "",
     "text": {
@@ -138,14 +138,14 @@ window.ARCH_DATEN = {
    "nr": 2,
    "test": false,
    "name": {
-    "zh": "專案名稱",
+    "zh": "西門公寓",
     "en": "ximen apartment"
    },
    "info": {
     "ort": "",
     "ort_en": "",
     "flaeche_ping": "",
-    "jahr": "",
+    "jahr": "2026",
     "art": "",
     "art_en": "",
     "text": {
@@ -308,14 +308,14 @@ window.ARCH_DATEN = {
    "nr": 3,
    "test": false,
    "name": {
-    "zh": "專案名稱",
-    "en": "taipei roof top aparntment"
+    "zh": "頂樓加蓋公寓",
+    "en": "taipei roof top apartment"
    },
    "info": {
     "ort": "",
     "ort_en": "",
     "flaeche_ping": "",
-    "jahr": "",
+    "jahr": "2025",
     "art": "",
     "art_en": "",
     "text": {
@@ -401,14 +401,14 @@ window.ARCH_DATEN = {
    "nr": 4,
    "test": false,
    "name": {
-    "zh": "專案名稱",
+    "zh": "中山公寓",
     "en": "taipei apartment"
    },
    "info": {
     "ort": "",
     "ort_en": "",
     "flaeche_ping": "",
-    "jahr": "",
+    "jahr": "2023",
     "art": "",
     "art_en": "",
     "text": {
@@ -473,14 +473,14 @@ window.ARCH_DATEN = {
    "nr": 5,
    "test": false,
    "name": {
-    "zh": "專案名稱",
+    "zh": "南京東路街屋",
     "en": "row house nanjing east road"
    },
    "info": {
     "ort": "",
     "ort_en": "",
     "flaeche_ping": "",
-    "jahr": "",
+    "jahr": "2022",
     "art": "",
     "art_en": "",
     "text": {
@@ -583,8 +583,59 @@ window.ARCH_DATEN = {
    ]
   },
   {
-   "id": "Cafe",
+   "id": "K10",
    "nr": 6,
+   "test": false,
+   "name": {
+    "zh": "專案名稱",
+    "en": "k10"
+   },
+   "info": {
+    "ort": "",
+    "ort_en": "",
+    "flaeche_ping": "",
+    "jahr": "2017",
+    "art": "",
+    "art_en": "",
+    "text": {
+     "zh": "",
+     "en": ""
+    }
+   },
+   "bilder": [
+    {
+     "name": "unprofessional-studio_K10_001",
+     "b": 1200,
+     "h": 1680,
+     "pixel": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gA7Q1JFQVRPUjogZ2QtanBlZyB2MS4wICh1c2luZyBJSkcgSlBFRyB2OTApLCBxdWFsaXR5ID0gOTAK/9sAQwAGBAUGBQQGBgUGBwcGCAoQCgoJCQoUDg8MEBcUGBgXFBYWGh0lHxobIxwWFiAsICMmJykqKRkfLTAtKDAlKCko/9sAQwEHBwcKCAoTCgoTKBoWGigoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo/8AAEQgAFgAQAwEiAAIRAQMRAf/EABcAAAMBAAAAAAAAAAAAAAAAAAAGBwT/xAAkEAACAQMEAgIDAAAAAAAAAAABAgMABBEFBhIhIjEyUUFhcf/EABYBAQEBAAAAAAAAAAAAAAAAAAIAAf/EABgRAQADAQAAAAAAAAAAAAAAAAABESFB/9oADAMBAAIRAxEAPwCGz6a6Hhd8o0T4grjs/Q+6yzQyNEGXkVTrky4qp7V1WGTVLt7lGNtIGWR1UeI9e/xSfuqayXULqO05MGyq5wOP9/dHraw7bg28+iQrLFOFM4GRHkA57wak2qSGWW4cjzU4Jz77xRRTlP/Z",
+     "avif": 1
+    },
+    {
+     "name": "unprofessional-studio_K10_002",
+     "b": 1200,
+     "h": 1793,
+     "pixel": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gA7Q1JFQVRPUjogZ2QtanBlZyB2MS4wICh1c2luZyBJSkcgSlBFRyB2OTApLCBxdWFsaXR5ID0gOTAK/9sAQwAGBAUGBQQGBgUGBwcGCAoQCgoJCQoUDg8MEBcUGBgXFBYWGh0lHxobIxwWFiAsICMmJykqKRkfLTAtKDAlKCko/9sAQwEHBwcKCAoTCgoTKBoWGigoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo/8AAEQgAGAAQAwEiAAIRAQMRAf/EABcAAAMBAAAAAAAAAAAAAAAAAAAFBwT/xAAnEAACAQMCAwkAAAAAAAAAAAABAgMABBEGEhMhYQUUMTJBQlFx4f/EABUBAQEAAAAAAAAAAAAAAAAAAAME/8QAGBEBAAMBAAAAAAAAAAAAAAAAAQADEQL/2gAMAwEAAhEDEQA/AEWp7WWN0lt1KyDBB8MHH5Swz3PDge6YqJYtwAPXFVXUsNmLcMyjb3jB+txFTG6EdxcqtqrGONNvzjnQWiEopzZr7b1AZIoEMjFOIpIHP3Eml2kJY04kF3KqSHyM/IHPpnpRRVVnAkCrpMn/2Q==",
+     "avif": 1
+    },
+    {
+     "name": "unprofessional-studio_K10_003",
+     "b": 1200,
+     "h": 964,
+     "pixel": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gA7Q1JFQVRPUjogZ2QtanBlZyB2MS4wICh1c2luZyBJSkcgSlBFRyB2OTApLCBxdWFsaXR5ID0gOTAK/9sAQwAGBAUGBQQGBgUGBwcGCAoQCgoJCQoUDg8MEBcUGBgXFBYWGh0lHxobIxwWFiAsICMmJykqKRkfLTAtKDAlKCko/9sAQwEHBwcKCAoTCgoTKBoWGigoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo/8AAEQgADQAQAwEiAAIRAQMRAf/EABUAAQEAAAAAAAAAAAAAAAAAAAYC/8QAJBAAAgEDBAEFAQAAAAAAAAAAAQIDBBEhAAUGEhQTFTEyQVH/xAAVAQEBAAAAAAAAAAAAAAAAAAAAAv/EABgRAQEAAwAAAAAAAAAAAAAAAAEAAhEi/9oADAMBAAIRAxEAPwCOLzVMu6imV3IBC9Qb20j3/jm4epUGatiaAGIxhgWK95ESxAtkdycn80Ep6qTZhNvEDyNP5TKoLfW0lsY/mgnKecz0XJ6z2+hipj5C1Lusr9pJOoyxvb5zYAZ0MQNtR1f/2Q==",
+     "avif": 1
+    },
+    {
+     "name": "unprofessional-studio_K10_004",
+     "b": 1200,
+     "h": 1538,
+     "pixel": "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gA7Q1JFQVRPUjogZ2QtanBlZyB2MS4wICh1c2luZyBJSkcgSlBFRyB2OTApLCBxdWFsaXR5ID0gOTAK/9sAQwAGBAUGBQQGBgUGBwcGCAoQCgoJCQoUDg8MEBcUGBgXFBYWGh0lHxobIxwWFiAsICMmJykqKRkfLTAtKDAlKCko/9sAQwEHBwcKCAoTCgoTKBoWGigoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgo/8AAEQgAFQAQAwEiAAIRAQMRAf/EABgAAAMBAQAAAAAAAAAAAAAAAAAFBgQH/8QAKBAAAgECBQMDBQAAAAAAAAAAAQIEAwUABhESIQcTMRRBURVhgZGh/8QAFgEBAQEAAAAAAAAAAAAAAAAAAgED/8QAFxEBAQEBAAAAAAAAAAAAAAAAAAERQf/aAAwDAQACEQMRAD8Aa51ucrJlsrTaVGlVjCQEoDubWIYagfjnD3p5e7rmnL6T0Cq9UsrEnUUtCRoNfJ++IbrnM9TksLSVnVJ60w2w6blDbgD44HwcUvSa62m3ZRhwYF2pzHBO8Ci9IqzanQhvBH99sZWTNPrg8/NtzusRLHXqj6bHbvoh5buMSSxPvyzfvGSFMkQpFKdBrPQrU21UA6qeeQQfIPxgwYSP/9k=",
+     "avif": 1
+    }
+   ]
+  },
+  {
+   "id": "Cafe",
+   "nr": 7,
    "test": false,
    "name": {
     "zh": "專案名稱",
@@ -594,7 +645,7 @@ window.ARCH_DATEN = {
     "ort": "",
     "ort_en": "",
     "flaeche_ping": "",
-    "jahr": "",
+    "jahr": "2018",
     "art": "",
     "art_en": "",
     "text": {
@@ -656,17 +707,17 @@ window.ARCH_DATEN = {
   },
   {
    "id": "Bade-Road-Row-House",
-   "nr": 7,
+   "nr": 8,
    "test": false,
    "name": {
-    "zh": "專案名稱",
+    "zh": "八德路街屋",
     "en": "bade road row house"
    },
    "info": {
     "ort": "",
     "ort_en": "",
     "flaeche_ping": "",
-    "jahr": "",
+    "jahr": "2020",
     "art": "",
     "art_en": "",
     "text": {
@@ -791,7 +842,7 @@ window.ARCH_DATEN = {
   },
   {
    "id": "Antivalla",
-   "nr": 8,
+   "nr": 9,
    "test": false,
    "name": {
     "zh": "專案名稱",
@@ -801,7 +852,7 @@ window.ARCH_DATEN = {
     "ort": "",
     "ort_en": "",
     "flaeche_ping": "",
-    "jahr": "",
+    "jahr": "2025",
     "art": "",
     "art_en": "",
     "text": {
@@ -861,5 +912,187 @@ window.ARCH_DATEN = {
   32,
   64,
   160
+ ],
+ "liste": [
+  {
+   "id": "Cornelius-Street",
+   "name": {
+    "zh": "專案名稱",
+    "en": "Cornelius street"
+   },
+   "jahr": "2021",
+   "bilder": true
+  },
+  {
+   "id": "Ximen-Apartment",
+   "name": {
+    "zh": "西門公寓",
+    "en": "ximen apartment"
+   },
+   "jahr": "2026",
+   "bilder": true
+  },
+  {
+   "id": "Taipei-Roof-Top-Aparntment",
+   "name": {
+    "zh": "頂樓加蓋公寓",
+    "en": "taipei roof top apartment"
+   },
+   "jahr": "2025",
+   "bilder": true
+  },
+  {
+   "id": "Taipei-Apartment",
+   "name": {
+    "zh": "中山公寓",
+    "en": "taipei apartment"
+   },
+   "jahr": "2023",
+   "bilder": true
+  },
+  {
+   "id": "Row-House-Nanjing-East-Road",
+   "name": {
+    "zh": "南京東路街屋",
+    "en": "row house nanjing east road"
+   },
+   "jahr": "2022",
+   "bilder": true
+  },
+  {
+   "id": "K10",
+   "name": {
+    "zh": "專案名稱",
+    "en": "k10"
+   },
+   "jahr": "2017",
+   "bilder": true
+  },
+  {
+   "id": "Cafe",
+   "name": {
+    "zh": "專案名稱",
+    "en": "cafe"
+   },
+   "jahr": "2018",
+   "bilder": true
+  },
+  {
+   "id": "Bade-Road-Row-House",
+   "name": {
+    "zh": "八德路街屋",
+    "en": "bade road row house"
+   },
+   "jahr": "2020",
+   "bilder": true
+  },
+  {
+   "id": "Antivalla",
+   "name": {
+    "zh": "專案名稱",
+    "en": "antivalla"
+   },
+   "jahr": "2025",
+   "bilder": true
+  },
+  {
+   "id": "Bahnhof-Caputh",
+   "name": {
+    "zh": "卡普特車站",
+    "en": "Bahnhof Caputh"
+   },
+   "jahr": "2016",
+   "bilder": false
+  },
+  {
+   "id": "Eiskeller-Brandenburg",
+   "name": {
+    "zh": "布蘭登堡冰窖",
+    "en": "Eiskeller Brandenburg"
+   },
+   "jahr": "2016",
+   "bilder": false
+  },
+  {
+   "id": "Gedenkstaette-KZ-Sachsenburg",
+   "name": {
+    "zh": "薩克森堡集中營紀念館",
+    "en": "Gedenkstätte KZ Sachsenburg"
+   },
+   "jahr": "2018",
+   "bilder": false
+  },
+  {
+   "id": "Kaufhaus-Magnet",
+   "name": {
+    "zh": "磁石百貨",
+    "en": "Kaufhaus Magnet"
+   },
+   "jahr": "2017",
+   "bilder": false
+  },
+  {
+   "id": "Kronberger-Strasse",
+   "name": {
+    "zh": "克龍貝格街",
+    "en": "Kronberger Straße"
+   },
+   "jahr": "2017",
+   "bilder": false
+  },
+  {
+   "id": "Molkerei-Wurzen",
+   "name": {
+    "zh": "武爾岑乳品廠",
+    "en": "Molkerei Wurzen"
+   },
+   "jahr": "2018",
+   "bilder": false
+  },
+  {
+   "id": "Museum-HGSK",
+   "name": {
+    "zh": "HGSK博物館",
+    "en": "Museum HGSK"
+   },
+   "jahr": "2025",
+   "bilder": false
+  },
+  {
+   "id": "Pavillon-MoCA-Skopje",
+   "name": {
+    "zh": "斯科普里當代藝術館展亭",
+    "en": "Pavillon MoCA Skopje"
+   },
+   "jahr": "2018",
+   "bilder": false
+  },
+  {
+   "id": "Sauna-Meschede",
+   "name": {
+    "zh": "梅舍德三溫暖",
+    "en": "Sauna Meschede"
+   },
+   "jahr": "2016",
+   "bilder": false
+  },
+  {
+   "id": "Stall-Wurzen",
+   "name": {
+    "zh": "武爾岑畜舍",
+    "en": "Stall Wurzen"
+   },
+   "jahr": "2022",
+   "bilder": false
+  },
+  {
+   "id": "Weinkeller-Grill-Royal",
+   "name": {
+    "zh": "Grill Royal 酒窖",
+    "en": "Weinkeller Grill Royal"
+   },
+   "jahr": "2018",
+   "bilder": false
+  }
  ]
 };

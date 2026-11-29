@@ -23,7 +23,9 @@ window.ARCH_TEXTE = {
     navigation: '主選單',
     menue: '選',                   // Handy: Menüknopf unten rechts
     menueAuf: '開啟選單',
+    listeKopf: '作品年表',          // Kopf der Projektliste 作品 (Nachtrag C)
     schliessen: '關閉',
+    zurueckGalerie: '返回圖集',
     vorher: '上一頁',
     weiter: '下一頁',
     bild: '圖片',
@@ -35,17 +37,18 @@ window.ARCH_TEXTE = {
       titel: '關於',
       fotoAlt: '工作室照片',
       absaetze: [
-        '（示意）我們是一間位於台灣的建築與室內設計工作室，專注於住宅、商業空間與老屋改造。我們相信好的空間來自光線、材料與生活習慣的細心觀察——每一個案子，都從傾聽開始。'
+        'unprofessional.studio 是一間建築與室內設計事務所，2016 年成立於柏林，2020 年於台灣設立。',
+        '我們的工作涵蓋各種尺度——從家具、室內到建築。我們不套用固定風格，而是從每個場所與使用者的生活出發，讓每個作品都獨一無二。',
+        '從整體概念、空間規劃到門把，我們把每個細節都視為整體的一部分，並從設計、施工圖一路陪伴到現場監造。',
+        '結合歐洲的嚴謹規劃與在地工藝，我們重視真實的材料、精準的施工與與職人之間的合作，追求能長久使用的品質。'
       ],
-      team: [
-        { name: '（示意）王小明', rolle: '主持建築師' },
-        { name: '（示意）林小華', rolle: '室內設計師' }
-      ]
+      team: { bez: '創始合夥人', namen: ['林俊旭', 'Martin Binder'] },
+      kontaktLink: '聯絡我們'
     },
     kontaktSeite: {
       titel: '聯絡',
-      telefon: '電話', line: 'LINE', email: '電子郵件',
-      adresse: '（示意）台北市大安區○○路○號'
+      telefon: '電話', line: 'LINE', email: '電子郵件', taiwan: '台灣', deutschland: '德國',
+      fuss: 'unprofessional.studio 為風林有限公司旗下品牌'
     }
   },
   en: {
@@ -55,7 +58,9 @@ window.ARCH_TEXTE = {
     navigation: 'Main menu',
     menue: 'Menu',
     menueAuf: 'Open menu',
+    listeKopf: 'Works by year',
     schliessen: 'Close',
+    zurueckGalerie: 'Back to the gallery',
     vorher: 'Previous',
     weiter: 'Next',
     bild: 'Image',
@@ -67,25 +72,30 @@ window.ARCH_TEXTE = {
       titel: 'About',
       fotoAlt: 'The studio',
       absaetze: [
-        '(placeholder) We are an architecture and interior design studio based in Taiwan, working on homes, commercial spaces and the renovation of old houses. Good spaces come from careful attention to light, materials and the way people live – every project starts with listening.'
+        'unprofessional.studio is an architecture and interior design practice, founded in Berlin in 2016 and established in Taiwan in 2020.',
+        'Our work spans every scale – from furniture and interiors to buildings. Rather than applying a fixed style, we start from each place and the lives of the people who use it, so that every project is one of a kind.',
+        'From the overall concept and the spatial planning down to the door handle, we treat every detail as part of the whole, and we stay with each project from design and construction drawings through to site supervision.',
+        'Combining careful European planning with local craftsmanship, we value honest materials, precise construction and close collaboration with craftspeople – for quality that lasts.'
       ],
-      team: [
-        { name: '(placeholder) Wang Hsiao-ming', rolle: 'Principal Architect' },
-        { name: '(placeholder) Lin Hsiao-hua', rolle: 'Interior Designer' }
-      ]
+      team: { bez: 'Founding partners', namen: ['Lin Chun-Hsu', 'Martin Binder'] },
+      kontaktLink: 'Contact us'
     },
     kontaktSeite: {
       titel: 'Contact',
-      telefon: 'Phone', line: 'LINE', email: 'Email',
-      adresse: '(placeholder) Da’an District, Taipei'
+      telefon: 'Phone', line: 'LINE', email: 'Email', taiwan: 'Taiwan', deutschland: 'Germany',
+      fuss: 'unprofessional.studio is a brand of Feng Lin Co., Ltd.'
     }
   },
 
-  /* 聯絡: Telefon, LINE und E-Mail – groß wie ein Schild, jede Zeile direkt anklickbar (anrufen, LINE öffnen, Mail schreiben).
-     anzeige = was dasteht (je Sprache), link = was beim Klick passiert. Platzhalter: bitte echte Angaben eintragen. */
+  /* 聯絡 (Auftrag v4): wie eine Visitenkarte – links klein die Bezeichnung (kontaktSeite), rechts der Wert; jede Zeile mit
+     Link (anrufen, LINE öffnen, Mail schreiben, Karte öffnen). zh/en = was dasteht, link = was beim Klick passiert. */
   kontakt: {
-    telefon: { zh: '02-0000-0000', en: '+886 2 0000 0000', link: 'tel:+886200000000' },
-    line:    { zh: 'LINE @studio', en: 'LINE @studio', link: 'https://line.me/R/ti/p/@studio' },
-    email:   { zh: 'hello@example.com', en: 'hello@example.com', link: 'mailto:hello@example.com' }
+    telefon:     { zh: '+886 988 194 055', en: '+886 988 194 055', link: 'tel:+886988194055' },
+    line:        { zh: 'shiu810223', en: 'shiu810223', link: 'https://line.me/ti/p/~shiu810223' },
+    email:       { zh: 'mb@unprofessional.studio', en: 'mb@unprofessional.studio', link: 'mailto:mb@unprofessional.studio' },
+    taiwan:      { zh: '臺北市中山區松江路122號11樓', en: '11F, No. 122, Songjiang Rd., Zhongshan Dist., Taipei City',
+                   link: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('臺北市中山區松江路122號11樓') },
+    deutschland: { zh: '德國柏林 10559 Stendaler Str. 1', en: 'Stendaler Str. 1, 10559 Berlin, Germany',
+                   link: 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent('Stendaler Str. 1, 10559 Berlin') }
   }
 };

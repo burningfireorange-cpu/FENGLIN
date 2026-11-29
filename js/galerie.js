@@ -59,9 +59,11 @@
       var h = [], perm = G.mischen(Array.apply(null, Array(n)).map(function (x, i) { return i; }));
       var schritt = spaltenB * 0.9 / Math.max(1, n);   // Startversätze unterscheiden sich mindestens so → keine gemeinsame Startlinie
       for (var i = 0; i < n; i++) h.push(Math.round(perm[i] * schritt + Math.random() * schritt * 0.4));
-      var pools = function () { var p = []; for (var i = 0; i < n; i++) p.push([]); return p; };
-      unten = { h: h.slice(), pool: pools() };
-      oben = { h: h.slice(), pool: pools() };
+      // Feinschliff Teil 6: EIN gemeinsamer Vorrat je Richtung (früher je Spalte – dann stand dasselbe Bild leicht in zwei
+      // Spalten nebeneinander); jedes Bild kommt erst wieder, wenn alle anderen dran waren
+      unten = { h: h.slice(), pool: [] };
+      oben = { h: h.slice(), pool: [] };
+      sperreMessen();
     }
     function zuruecksetzen() {
       gerendert.forEach(function (it) { if (it.el) { if (beobachter) beobachter.unobserve(it.el); if (it.el.parentNode) it.el.parentNode.removeChild(it.el); } it.el = null; });
@@ -104,6 +106,30 @@
       imBereich(y0 - rand, y0 + h + rand, function (it) { if (it.fi === fi && Math.abs(it.c - c) <= 2) ja = true; });
       return ja;
     }
+    /** Feinschliff Teil 6: dasselbe Bild nie zweimal im sichtbaren Bereich (+ Vorrat). Ein Bild darf erst wieder
+        vorkommen, wenn sein voriges Vorkommen mindestens `sperre` px entfernt ist (senkrecht, in JEDER Spalte) – so weit
+        außer Sicht, dass beide nie zusammen im Fenster samt Vorrat stehen. sperre = Fensterhöhe × galerie.wiederholen,
+        aber nie mehr, als die Zahl der Bilder hergibt (sonst ginge es mit wenigen Fotos nicht auf); mindestens Fenster +
+        Vorratsreihen, wenn die Bilder reichen. */
+    var sperre = 0;
+    function sperreMessen() {
+      var vh = (s && s.clientHeight) || window.innerHeight, summe = 0;
+      fotos.forEach(function (f) { summe += spaltenB / f.v; });
+      var mittel = fotos.length ? summe / fotos.length : spaltenB;
+      var reihe = mittel + abstand;
+      var moeglich = 0.35 * fotos.length * reihe / Math.max(1, n);       // ≈ 70 % der Bilder in einem Band von ± sperre
+      sperre = Math.min(vh * (K.wiederholen || 3), moeglich);
+    }
+    /** Kleinster senkrechter Abstand (px) von Bild fi an der Stelle y0…y0+h zum nächsten Vorkommen desselben Bilds. */
+    function selbstAbstand(fi, y0, h) {
+      var d = Infinity;
+      if (!sperre) return d;
+      imBereich(y0 - sperre, y0 + h + sperre, function (it) {
+        if (it.fi !== fi) return;
+        d = Math.min(d, Math.max(0, it.y - (y0 + h), y0 - (it.y + it.h)));
+      });
+      return d;
+    }
     /** In wie vielen ANDEREN Spalten liegt eine Fuge nahe dieser Höhe? */
     function fugenNah(c, mitte) {
       var fa = 2 * K.fugenAbstand, spalten = {}, zahl = 0;
@@ -116,8 +142,8 @@
     }
     /** Nächstes Bild für Spalte c: nie neben/über sich selbst, nie Fugen über alle Spalten. */
     function waehlen(fr, c, y, runter) {
-      var pool = fr.pool[c];
-      var runde = function () { Array.prototype.push.apply(pool, G.mischen(fotos.map(function (f, i) { return i; }))); };
+      var pool = fr.pool;
+      var runde = function () { if (pool.length < 2 * fotos.length) Array.prototype.push.apply(pool, G.mischen(fotos.map(function (f, i) { return i; }))); };
       if (!pool.length) runde();
       var grenze = Math.max(1, Math.ceil((n - 1) * 0.6));
       function ausrichtung(fi, extra) {
@@ -142,9 +168,11 @@
           if (!passt(fi, stufen[st])) continue;
           var k = ausrichtung(fi, stufen[st]);
           var hf = spaltenB / fotos[fi].v;
-          var weich = nahe(fi, c, runter ? y + stufen[st] : y - stufen[st] - abstand - hf, hf);
-          if (k < grenze && !weich) { pool.splice(i, 1); return { fi: fi, extra: stufen[st] }; }
-          var wert = (k >= grenze ? 100 + k : 0) + (weich ? 10 : 0);
+          var y0 = runter ? y + stufen[st] : y - stufen[st] - abstand - hf;
+          var weich = nahe(fi, c, y0, hf), sa = selbstAbstand(fi, y0, hf), zuNah = sa < sperre;
+          if (k < grenze && !weich && !zuNah) { pool.splice(i, 1); return { fi: fi, extra: stufen[st] }; }
+          // zu nah an sich selbst wiegt schwerer als eine Fuge (nur, wenn es gar nicht anders geht – dann so weit weg wie möglich)
+          var wert = (zuNah ? 1000 + 100 * (1 - sa / sperre) : 0) + (k >= grenze ? 100 + k : 0) + (weich ? 10 : 0);
           if (!beste || wert < beste.wert) beste = { i: i, wert: wert, extra: stufen[st] };
         }
       }
@@ -425,6 +453,21 @@
         });
         return out;
       },
+      /** Feinschliff 2, Teil 4: zurück aus dem Projekt – die Bilder im Fenster (außer ausser = Element, das gerade
+          zurückgeglitten ist) tauchen wieder einzeln in zufälliger Reihenfolge auf: dieselbe Welle wie nach dem
+          Ladebildschirm (G.auftauchenOpt). Knapp außerhalb des Fensters stehen sie einfach da. */
+      wiederAuftauchen: function (ausser) {
+        var b = s.getBoundingClientRect(), liste = [];
+        gerendert.forEach(function (it) {
+          if (!it.el || !it.inhalt || it.el === ausser || it.zurueck) return;
+          if (!imBereichSichtbar(it.el.getBoundingClientRect(), b)) return;
+          if (it.inhalt.getAnimations) it.inhalt.getAnimations().forEach(function (a) { a.cancel(); });
+          G.welle.heraus([it.inhalt]);
+          liste.push(it);
+        });
+        aufsteigenLassen(liste, G.auftauchenOpt());
+        return liste.length;
+      },
       /** Ein Bild der Wand sofort zeigen (es nimmt nicht mehr an der Welle teil). */
       sofortZeigen: function (it) {
         if (!it || !it.inhalt) return;
@@ -452,6 +495,11 @@
      ===================================================================== */
   G.werke = (function () {
     var s, flaeche, items = [], bloecke = [], M = null, hoehe = 0, gebaut = false, aktiv = false, schmutzig = true;
+    // Navigation neu (Auftrag v4): Projektansicht = NUR dieses eine Projekt (pi), ohne Titel, darüber und darunter
+    // nichts; null = alle Projekte untereinander (Navigation alt)
+    var nur = null;
+    // Feinschliff 2, Teil 3: { pi, bi, rect } – das angeklickte Bild und seine Lage in der Galerie (s. anordnen)
+    var vorzug = null;
     var beobLaden = null, beobAuf = null, stapel = [];
 
     /** Abstand zwischen zwei Blöcken = Bildabstand (Werkzeug „Abstand“); dazu kommt der Titel des nächsten Blocks. */
@@ -525,7 +573,7 @@
       // Projektnamen in 作品 an/aus (Werkzeug, config.js → werke.titel): aus = kein Titel über den Blöcken, dafür ein etwas
       // größerer Abstand zwischen den Blöcken (Bildabstand × werke.abstandOhneTitel); das Einrasten nimmt dann den Anfang
       // des Blocks (b.oben = Oberkante der ersten Bilder minus Seitenrand)
-      var mitTitel = G.wahl.get('projektnamen') !== false;
+      var mitTitel = G.wahl.get('projektnamen') !== false && nur == null;
       // (Handy und PC getrennt, × Bildabstand wie der Regler: werke.blockabstandHandy / blockabstandPc – im Export 15 / 20)
       var faktor = Number(G.wahl.get('abstandOhneTitel')) || C.werke.abstandOhneTitel || 3;
       var eigen = G.wahl.get(G.istHandy() ? 'blockabstandHandy' : 'blockabstandPc');
@@ -533,6 +581,13 @@
       var ohne = Math.round(M.abstand * faktor);
       var n = M.n, sb = M.spaltenB, ab = M.abstand, y = mitTitel ? 0 : M.rand, luecke = mitTitel ? blockAbstand() : ohne;
       bloecke.forEach(function (b, bnr) {
+        if (nur != null && b.pi !== nur) {                // Projektansicht: die anderen Projekte gibt es hier nicht
+          b.titel.el.hidden = true; b.titel.weg = true;
+          b.items.forEach(function (it) { it.weg = true; it.el.hidden = true; });
+          b.oben = b.unten = -1;
+          return;
+        }
+        b.titel.weg = nur != null;
         b.oben = mitTitel ? y : Math.max(0, y - M.rand);
         var t = b.titel;
         t.el.hidden = !mitTitel;
@@ -546,39 +601,74 @@
           it.el.hidden = it.weg;
           return !it.weg;
         });
-        var k = Math.min(n, da.length), h = [], fugen = [];
-        for (var c = 0; c < k; c++) { h.push(0); fugen.push([]); }
-        var fugenNah = function (c, yy) {
-          var zahl = 0;
-          for (var i = 0; i < k; i++) {
-            if (i === c) continue;
-            for (var j = 0; j < fugen[i].length; j++) if (Math.abs(fugen[i][j] - yy) < K.fugenAbstand) { zahl++; break; }
-          }
-          return zahl;
-        };
-        da.forEach(function (it) {
-          // Spalte: die kürzeste – außer ihre neue Fuge läge in allen anderen Spalten auf gleicher Höhe (Fuge über die
-          // ganze Breite); dann die nächstkürzere, bei der das nicht so ist. Nie eine größere Fuge: jede Fuge ist genau
-          // der Bildabstand (Bug B: früher wurde das Bild dafür um fugenAbstand + Abstand tiefer gesetzt).
-          var hh = it.art === 'text' ? sb / C.textKachel.seitenverhaeltnis : sb / it.f.v;
-          var reihe = h.map(function (v, i) { return i; }).sort(function (a2, b2) { return (h[a2] - h[b2]) || (a2 - b2); });
-          var c = reihe[0];
-          if (k >= 3) {
-            for (var r = 0; r < reihe.length; r++) {
-              var cc = reihe[r];
-              if (h[cc] > h[reihe[0]] + hh * 0.6) break;              // (nicht zu weit von der Lesefolge weg)
-              if (!(h[cc] > 0 && fugenNah(cc, h[cc] + hh + ab / 2) >= k - 1)) { c = cc; break; }
+        var k = Math.min(n, da.length);
+        // Mauerwerk für eine Reihenfolge (ohne etwas zu setzen): je Bild Spalte und Höhe in der Spalte
+        var legen = function (liste) {
+          var h = [], fugen = [], lage = [];
+          for (var c0 = 0; c0 < k; c0++) { h.push(0); fugen.push([]); }
+          var fugenNah = function (c, yy) {
+            var zahl = 0;
+            for (var i = 0; i < k; i++) {
+              if (i === c) continue;
+              for (var j = 0; j < fugen[i].length; j++) if (Math.abs(fugen[i][j] - yy) < K.fugenAbstand) { zahl++; break; }
             }
+            return zahl;
+          };
+          liste.forEach(function (it) {
+            // Spalte: die kürzeste – außer ihre neue Fuge läge in allen anderen Spalten auf gleicher Höhe (Fuge über die
+            // ganze Breite); dann die nächstkürzere, bei der das nicht so ist. Nie eine größere Fuge: jede Fuge ist genau
+            // der Bildabstand (Bug B: früher wurde das Bild dafür um fugenAbstand + Abstand tiefer gesetzt).
+            var hh = it.art === 'text' ? sb / C.textKachel.seitenverhaeltnis : sb / it.f.v;
+            var reihe = h.map(function (v, i) { return i; }).sort(function (a2, b2) { return (h[a2] - h[b2]) || (a2 - b2); });
+            var c = reihe[0];
+            if (k >= 3) {
+              for (var r = 0; r < reihe.length; r++) {
+                var cc = reihe[r];
+                if (h[cc] > h[reihe[0]] + hh * 0.6) break;              // (nicht zu weit von der Lesefolge weg)
+                if (!(h[cc] > 0 && fugenNah(cc, h[cc] + hh + ab / 2) >= k - 1)) { c = cc; break; }
+              }
+            }
+            var yy = h[c];
+            if (yy > 0) fugen[c].push(yy - ab / 2);
+            fugen[c].push(yy + hh + ab / 2);
+            lage.push({ it: it, c: c, yy: yy, hh: hh });
+            h[c] = yy + hh + ab;
+          });
+          return { lage: lage, h: h };
+        };
+        // Feinschliff 2, Teil 3: das angeklickte Bild (vorzug) bekommt einen Platz im ersten Bildschirm, und zwar den, der
+        // seiner jetzigen Lage am nächsten liegt; die übrigen füllen die restlichen Plätze in der Reihenfolge des Backends.
+        // Gesucht wird über alle Stellen, an denen es in die Reihenfolge eingefügt werden kann.
+        var plan = null;
+        if (nur != null && vorzug && vorzug.pi === b.pi) {
+          var anker = null;
+          da.forEach(function (it) { if (it.bi === vorzug.bi && it.art === 'bild') anker = it; });
+          if (anker) {
+            var ohneA = da.filter(function (it) { return it !== anker; });
+            var nBilder = ohneA.filter(function (it) { return it.art !== 'text'; }).length;
+            var vh = s.clientHeight || window.innerHeight, sr = s.getBoundingClientRect(), r0 = vorzug.rect;
+            var bester = null, bestD = Infinity, notD = Infinity, not = null;
+            for (var j = 0; j <= nBilder; j++) {
+              var folge = ohneA.slice(0, j).concat([anker], ohneA.slice(j));
+              var pl = legen(folge), la = pl.lage[j];
+              var top = y + la.yy, links = M.rand + la.c * (sb + ab);
+              var dx = sr.left + links + sb / 2 - (r0.left + r0.width / 2), dy = sr.top + top + la.hh / 2 - (r0.top + r0.height / 2);
+              var dd = dx * dx + dy * dy;
+              if (top + la.hh <= vh - M.rand + 0.5) { if (dd < bestD) { bestD = dd; bester = pl; } }
+              else if (top < vh && dd < notD) { notD = dd; not = pl; }      // (zu groß fürs Fenster: wenigstens oben drin)
+            }
+            plan = bester || not;
           }
-          var yy = h[c];
-          if (yy > 0) fugen[c].push(yy - ab / 2);
-          fugen[c].push(yy + hh + ab / 2);
-          it.c = c; it.x = M.rand + c * (sb + ab); it.y = y + yy; it.w = sb; it.h = hh;
+        }
+        if (!plan) plan = legen(da);
+        plan.lage.forEach(function (la) {
+          var it = la.it;
+          it.c = la.c; it.x = M.rand + la.c * (sb + ab); it.y = y + la.yy; it.w = sb; it.h = la.hh;
           setzen(it);
-          h[c] = yy + hh + ab;
         });
+        var h = plan.h;
         b.unten = y + Math.max.apply(null, h.concat([0])) - ab;
-        y = b.unten + (bnr < bloecke.length - 1 ? luecke : 0);
+        y = b.unten + (nur == null && bnr < bloecke.length - 1 ? luecke : 0);
       });
       hoehe = y;
       hoeheSetzen();
@@ -587,6 +677,11 @@
     /** Höhe der Fläche: unten genug Platz, dass auch der letzte Block mit seinem Titel ganz oben stehen kann. */
     function hoeheSetzen() {
       var vh = s.clientHeight || window.innerHeight, letzter = bloecke[bloecke.length - 1];
+      if (nur != null) {                                 // Projektansicht: genau das Projekt; unten Platz für den Knopf
+        var q = G.mass().q;
+        flaeche.style.height = Math.ceil(hoehe + M.rand + q.knopf + q.rand) + 'px';
+        return;
+      }
       var h = Math.max(hoehe + blockAbstand() * 0.6, letzter ? letzter.oben + vh : 0);
       flaeche.style.height = Math.ceil(h) + 'px';
     }
@@ -677,7 +772,7 @@
     function rastPruefen() {
       rast.uhr = null;
       var E = W.einrasten, g = rast.geste;
-      if (!E || !E.an || !aktiv || rast.finger || G.modus !== 'voll') return;       // (Finger noch drauf: touchend prüft)
+      if (!E || !E.an || !aktiv || rast.finger || G.modus !== 'voll' || nur != null) return;   // (Finger noch drauf: touchend prüft; Projektansicht: nichts einzurasten)
       rast.geste = null;
       if (!g || performance.now() < rast.stillBis || document.body.classList.contains('im-wechsel')) return;
       if ((G.bild && G.bild.offen()) || (G.seiten && G.seiten.offen())) return;
@@ -735,6 +830,13 @@
           G.app.bildOeffnen(Number(t.dataset.pi), Number(t.dataset.bi));
         });
       },
+      /** Navigation neu: nur Projekt pi zeigen (null = alle untereinander). Wirkt beim nächsten vorbereiten(). */
+      einzeln: function (pi, vz) {
+        pi = pi == null ? null : pi; vz = vz || null;
+        if (pi !== nur) { nur = pi; schmutzig = true; }
+        if (vz || vorzug) { vorzug = vz; schmutzig = true; }
+      },
+      nur: function () { return nur; },
       /** Sichtbar machen (alles noch verborgen) und – falls nötig – neu ordnen. */
       vorbereiten: function () {
         if (!gebaut) bauen();
@@ -791,6 +893,7 @@
           Fenster steht – sonst flöge es unsichtbar unten hinaus. */
       zielScroll: function (pi, bi) {
         if (pi == null || !bloecke[pi]) return 0;
+        if (nur != null) return 0;                         // Feinschliff 2, Teil 3: die Projektansicht startet immer ganz oben
         var y = bloecke[pi].oben, vh = s.clientHeight;
         var it = bi != null ? this.item(pi, bi) : null;
         if (it && it.y + it.h / 2 > y + vh) y = it.y + it.h - vh + 2 * M.rand;
@@ -886,11 +989,200 @@
   function wechselAn() { document.body.classList.add('im-wechsel'); }
   function wechselAus() { document.body.classList.remove('im-wechsel'); }
 
+  /* ---------------------------------------------------------------------
+     Übergang „Einblenden“ (Korrektur v4, Standard; config.js → werke.uebergang, Werkzeug „Übergang“):
+     Galerie → Projekt: alle anderen Bilder blenden aus, NUR das angeklickte Bild gleitet an seinen Platz im Projekt,
+     danach blenden die übrigen Projektbilder nacheinander ein. Bis dahin ist von der Projektansicht nichts zu sehen –
+     auch nicht ihre unscharfen Platzhalter (sie waren die Ursache des Zuckens beim Umsortieren).
+     Projekt → Galerie (umgekehrt): die übrigen blenden nacheinander aus, ein Bild (das angeklickte, sonst das mittigste
+     sichtbare) gleitet an seinen Platz in der Galerie zurück, während die Galerie einblendet.
+     --------------------------------------------------------------------- */
+  var einLauf = 0, letzterAnker = null;
+  function einblendenAn() { return G.wahl.get('uebergang') !== 'umsortieren'; }
+  function nachEinander(liste, an, dauer, versatz) {
+    var lauf = einLauf;
+    liste.slice().sort(function (a, b) { return (a.y - b.y) || (a.x - b.x); }).forEach(function (it, i) {
+      var start = function () {
+        if (lauf !== einLauf) return;
+        it.el.style.opacity = '';
+        if (!dauer) { if (!an) it.el.style.opacity = '0'; return; }
+        G.animiere(it.el, an ? [{ opacity: 0 }, { opacity: 1 }] : [{ opacity: 1 }, { opacity: 0 }],
+          { duration: dauer, easing: an ? G.kurve.rein : G.kurve.raus, fill: an ? 'backwards' : 'forwards' });
+      };
+      var t = G.versatz(i, G.modus === 'voll' ? versatz : 0);
+      if (t) setTimeout(start, t); else start();
+    });
+    return liste.length ? G.versatz(liste.length - 1, G.modus === 'voll' ? versatz : 0) + dauer : 0;
+  }
+  /** Lage des gleitenden Bilds bei Fortschritt p (0 = Galerie, 1 = Ziel): verschiebung() mit Ursprung in der Mitte. */
+  function flugRect(von, nach, p) {
+    var sx = (von.width / nach.width) * (1 - p) + p, sy = (von.height / nach.height) * (1 - p) + p;
+    var w = nach.width * sx, h = nach.height * sy;
+    var cx = nach.left + nach.width / 2 + (von.left - nach.left) * (1 - p), cy = nach.top + nach.height / 2 + (von.top - nach.top) * (1 - p);
+    return { left: cx - w / 2, top: cy - h / 2, right: cx + w / 2, bottom: cy + h / 2 };
+  }
+  /** Feinschliff 2, Teil 3: jedes übrige Bild blendet ein, sobald das gleitende Bild (von → nach in d ms, Kurve wandel)
+      seinen Platz nicht mehr überdeckt; nacheinander (mindestens versatz ms auseinander), in der Reihenfolge des Freiwerdens. */
+  function sobaldFrei(liste, von, nach, d, dauer, versatz, anim0) {
+    var lauf = einLauf, kurve = G.kurveFn('wandel'), schritte = 120, vers = G.modus === 'voll' ? versatz : 0;
+    var frei = liste.map(function (it) {
+      var r = G.werke.rect(it), zuletzt = -1;
+      for (var i = 0; i <= schritte; i++) {
+        var f = flugRect(von, nach, kurve(i / schritte));
+        if (f.left < r.right - 0.5 && f.right > r.left + 0.5 && f.top < r.bottom - 0.5 && f.bottom > r.top + 0.5) zuletzt = i;
+      }
+      return { it: it, t: zuletzt < 0 ? 0 : Math.min(d, (zuletzt + 1) / schritte * d) };
+    }).sort(function (a, b) { return (a.t - b.t) || (a.it.y - b.it.y) || (a.it.x - b.it.x); });
+    var naechst = 0;
+    frei.forEach(function (x, i) { x.start = Math.max(x.t, i ? naechst : 0); naechst = x.start + G.versatz(1, vers); });
+    // im Takt der Gleit-Animation (ihre eigene Zeit – stimmt auch, wenn Bilder ausfallen oder alles verlangsamt läuft)
+    var anim = anim0 || null, t0 = performance.now(), offen = frei.slice();
+    (function schritt() {
+      if (lauf !== einLauf) return;
+      var jetzt;
+      if (anim && (anim.playState === 'finished' || anim.currentTime == null)) { anim = null; t0 = performance.now() - d; }   // danach: Uhr
+      jetzt = anim ? anim.currentTime : performance.now() - t0;
+      while (offen.length && offen[0].start <= jetzt) {
+        var x = offen.shift();
+        x.it.el.style.opacity = '';
+        if (dauer) G.animiere(x.it.el, [{ opacity: 0 }, { opacity: 1 }], { duration: dauer, easing: G.kurve.rein, fill: 'backwards' });
+      }
+      if (!offen.length) return;
+      requestAnimationFrame(schritt);
+    })();
+    return frei;
+  }
+  function galerieZuProjektEinblenden(pi, anker) {
+    var wk = G.werke, wand = G.wand, wEl = wand.element(), lauf = ++einLauf;
+    wechselAn();
+    var r0 = anker && anker.el && anker.el.isConnected ? anker.el.getBoundingClientRect() : null;
+    // Feinschliff 2, Teil 3: das Projekt startet ganz oben; das angeklickte Bild bekommt dort den nächsten Platz im ersten
+    // Bildschirm (G.werke → anordnen, vorzug)
+    wk.einzeln(G.navNeu() ? pi : null, G.navNeu() && r0 && pi != null ? { pi: pi, bi: anker.bi, rect: r0 } : null);
+    wk.vorbereiten();
+    wk.scrollen(wk.zielScroll(pi, anker ? anker.bi : null));
+    var sichtbar = wk.sichtbare();
+    sichtbar.forEach(function (it) { it.el.style.opacity = '0'; });          // nichts von der Projektansicht zeigt sich vorab
+    var ankerIt = r0 && pi != null ? wk.item(pi, anker.bi) : null;
+    if (ankerIt && sichtbar.indexOf(ankerIt) < 0) { ankerIt.el.style.opacity = '0'; sichtbar = sichtbar.concat([ankerIt]); }
+    letzterAnker = ankerIt ? { pi: ankerIt.pi, bi: ankerIt.bi, el: anker.el } : null;
+    var gleiten = G.modus === 'voll' && ankerIt && !wEl.classList.contains('aus');
+    var bereit = gleiten ? wk.laden(ankerIt) : Promise.resolve();
+    wk.ladenUm(ankerIt || null);
+    var rest = sichtbar.filter(function (it) { return !(gleiten && it === ankerIt); });
+    rest.forEach(function (it) { wk.sofortZeigen(it); wk.laden(it); });
+    return Promise.race([bereit, G.warte(250)]).then(function () {
+      if (lauf !== einLauf) return;
+      // Feinschliff Teil 1 – kein Überlappen: (1) ALLE anderen Bilder der Galerie blenden aus (ease-in, kurz); das
+      // angeklickte steht derweil still an seinem Platz (sein Gegenstück in der Projektansicht liegt genau darüber).
+      // (2) Erst dann gleitet es allein über leere Fläche an seinen Platz. (3) Danach die übrigen nacheinander.
+      var aus = G.blende(W.einAus != null ? W.einAus : 200), d = 0, ziel = null;
+      if (gleiten) {
+        ziel = wk.rect(ankerIt);
+        d = G.bewegung(G.strecke(W.flug, weg(r0, ziel)));
+        wk.sofortZeigen(ankerIt);
+        ankerIt.el.style.opacity = '';
+        ankerIt.el.style.transform = verschiebung(r0, ziel);             // steht genau über dem Galeriebild
+        anker.el.style.visibility = 'hidden';
+      }
+      var galerieWeg = Promise.resolve();
+      if (!wEl.classList.contains('aus')) {
+        wEl.style.opacity = '0';
+        if (aus) galerieWeg = G.animiere(wEl, [{ opacity: 1 }, { opacity: 0 }], { duration: aus, easing: G.kurve.raus });
+      }
+      wk.beobachten(sichtbar);
+      return Promise.all([galerieWeg, G.warte(aus)]).then(function () {
+        wand.verstecken();
+        if (anker && anker.el) anker.el.style.visibility = '';
+        if (lauf !== einLauf) return;
+        var flugFertig = G.warte(0);
+        if (gleiten) {
+          ankerIt.el.style.transform = '';
+          flugFertig = G.animiere(ankerIt.el, [{ transform: verschiebung(r0, ziel) }, { transform: 'none' }], { duration: d, easing: G.kurve.wandel });
+          // Feinschliff 2, Teil 3: die übrigen blenden schon WÄHREND des Gleitens nacheinander ein – jedes, sobald das
+          // gleitende Bild seinen Platz nicht mehr überdeckt (und auch später nicht mehr überdecken wird)
+          var flugAnim = ankerIt.el.getAnimations ? ankerIt.el.getAnimations().slice(-1)[0] : null;
+          sobaldFrei(rest, r0, ziel, d, G.blende(W.einDauer || 450), W.einVersatz != null ? W.einVersatz : 70, flugAnim);
+          return Promise.all([flugFertig, G.warte(d)]).then(function () {
+            if (lauf !== einLauf) return;
+            return G.warte(120).then(wechselAus);
+          });
+        }
+        return Promise.all([flugFertig, G.warte(d)]).then(function () {
+          if (lauf !== einLauf) return;
+          // die übrigen blenden nacheinander ein, erst wenn das Bild angekommen ist
+          var t = nachEinander(rest, true, G.blende(W.einDauer || 450), W.einVersatz != null ? W.einVersatz : 70);
+          return G.warte(Math.min(t, 120)).then(wechselAus);
+        });
+      });
+    });
+  }
+  function projektZuGalerieEinblenden() {
+    var wk = G.werke, wand = G.wand, wEl = wand.element(), lauf = ++einLauf;
+    wechselAn();
+    var vorher = wEl.classList.contains('aus');
+    wEl.style.opacity = '0';
+    var ersteBilder = wand.zeigen();
+    var sichtbar = wk.sichtbare().filter(function (it) { return it.el.style.opacity !== '0'; });
+    var flug = null;
+    if (G.modus === 'voll' && vorher) {
+      var ziele = wand.sichtbareFotos(), vh = window.innerHeight, kand = [];
+      sichtbar.forEach(function (it) {
+        if (it.art !== 'bild' || it.auf.classList.contains('vor-aufstieg')) return;
+        var r = wk.rect(it);
+        if (r.top < 0 || r.bottom > vh) return;                     // nur ganz sichtbare gleiten zurück
+        var gleiche = ziele.filter(function (z) { return z.pi === it.pi && z.bi === it.bi; });
+        // Feinschliff 2, Teil 4: das angeklickte Bild an genau die Stelle, von der es kam
+        var her = letzterAnker && it.pi === letzterAnker.pi && it.bi === letzterAnker.bi ? gleiche.filter(function (z) { return z.el === letzterAnker.el; })[0] : null;
+        var q = her || naechste(gleiche, r, []);
+        if (q) kand.push({ it: it, q: q, d: Math.abs(r.top + r.height / 2 - vh / 2) });
+      });
+      kand.sort(function (a, b) { return a.d - b.d; });
+      flug = kand.filter(function (k) { return letzterAnker && k.it.pi === letzterAnker.pi && k.it.bi === letzterAnker.bi; })[0] || kand[0] || null;
+    }
+    var rest = sichtbar.filter(function (it) { return !flug || it !== flug.it; });
+    rest.forEach(function (it) { G.welle.heraus([it.auf]); });
+    var ausD = G.blende(G.aus(W.einDauer || 450));
+    var t1 = nachEinander(rest.slice().reverse(), false, ausD, (W.einVersatz != null ? W.einVersatz : 70) / 2);
+    // Feinschliff Teil 1 – umgekehrt: (1) die übrigen Projektbilder blenden aus, (2) das Bild gleitet allein (zügiger,
+    // config.js → werke.einZurueck) an seinen Platz in der Galerie, (3) ERST DANN taucht die Galerie drumherum auf –
+    // das Bild bleibt dabei stehen (es liegt in der Projektansicht genau über seinem Galerieplatz).
+    return G.warte(t1).then(function () {
+      if (lauf !== einLauf) return ersteBilder;
+      // (Uhr und Animationen laufen nicht ganz im Gleichschritt: was jetzt noch einen Hauch sichtbar ist, ist weg)
+      rest.forEach(function (it) { if (it.el.getAnimations) it.el.getAnimations().forEach(function (a) { a.finish(); }); it.el.style.opacity = '0'; });
+      var d = 0, zielR = null, flugZurueck = null;
+      if (flug) {
+        zielR = wk.rect(flug.it);
+        d = G.bewegung(G.strecke(W.einZurueck || 400, weg(flug.q.rect, zielR)));
+        wand.sofortZeigen(flug.q.it);
+        flug.q.el.style.visibility = 'hidden';
+        var flugZurueck = G.animiere(flug.it.el, [{ transform: 'none' }, { transform: verschiebung(flug.q.rect, zielR) }],
+          { duration: d, easing: G.kurve.wandel, fill: 'forwards' });
+      }
+      return Promise.all([G.warte(d), flugZurueck]).then(function () {
+        if (lauf !== einLauf) return ersteBilder;
+        // Feinschliff 2, Teil 4: danach tauchen die Galeriebilder drumherum einzeln in zufälliger Reihenfolge auf –
+        // genau die Welle wie nach dem Ladebildschirm (gleiche Art, gleiches Tempo); das zurückgeglittene Bild steht schon
+        wand.wiederAuftauchen(flug ? flug.q.el : null);
+        wEl.style.opacity = '';
+        if (flug) flug.q.el.style.visibility = '';
+        wk.verstecken();
+        wechselAus();
+        return ersteBilder;
+      });
+    });
+  }
+
   G.wechsel = {
-    /** 圖集 → 作品. pi = Projekt, bei dem 作品 beginnen soll (null = ganz oben); anker = { el, bi } (angeklicktes Bild). */
+    _anker: function () { return letzterAnker; },
+    /** 圖集 → 作品. pi = Projekt, bei dem 作品 beginnen soll (null = ganz oben); anker = { el, bi } (angeklicktes Bild).
+        Standard „Einblenden“ (s. o.); „Umsortieren“ = bisher: alle sichtbaren Bilder gleiten an ihren Platz. */
     galerieZuWerke: function (pi, anker) {
+      if (einblendenAn()) return galerieZuProjektEinblenden(pi, anker);
       var wk = G.werke, wand = G.wand, wEl = wand.element();
       wechselAn();
+      wk.einzeln(G.navNeu() ? pi : null);            // neu: nur dieses Projekt
       wk.vorbereiten();
       wk.scrollen(wk.zielScroll(pi, anker ? anker.bi : null));
       var sichtbar = wk.sichtbare();
@@ -940,6 +1232,7 @@
 
     /** 作品 → 圖集: dieselbe Mischung an derselben Stelle; die Bilder gleiten an ihren Platz in der Galerie zurück. */
     werkeZuGalerie: function () {
+      if (einblendenAn()) return projektZuGalerieEinblenden();
       var wk = G.werke, wand = G.wand, wEl = wand.element();
       wechselAn();
       var vorher = wEl.classList.contains('aus');
@@ -982,6 +1275,7 @@
         dann kommt eine Funktion zurück, die die sichtbaren Bilder aufsteigen lässt. */
     werkeDirekt: function (pi, bi, halten) {
       var wk = G.werke;
+      wk.einzeln(G.navNeu() ? pi : null);
       wk.vorbereiten();
       wk.scrollen(wk.zielScroll(pi, bi));
       var sichtbar = wk.sichtbare();

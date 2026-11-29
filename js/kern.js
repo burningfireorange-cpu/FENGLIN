@@ -103,6 +103,7 @@
       try { stand = JSON.parse(localStorage.getItem('arch-wahl') || '{}') || {}; } catch (e) { stand = {}; }
     }
     var L = C.ladeschirm || {};
+    function SF(k) { var x = (C.schriften || {})[k] || {}; return { familie: ['sans', 'serif', 'taipei', 'genyo', 'genwan'].indexOf(x.familie) >= 0 ? x.familie : 'sans', gewicht: [300, 400, 500].indexOf(Number(x.gewicht)) >= 0 ? Number(x.gewicht) : 400 }; }
     var STANDARD = {
       abstand: C.galerie.abstand,
       weich: !(C.scrollen && C.scrollen.weich === false),
@@ -113,12 +114,23 @@
       logoAusGroesse: L.logoAusGroesse, abdunkeln: L.abdunkeln, abdunkelnSchluss: L.abdunkelnSchluss,
       zahl3: !!L.zahl3, zahlGroesse3: L.zahlGroesse3, bloecke: (L.bloecke || [64, 32, 16, 8, 4]).slice(),
       balkenZahlAus: L.balkenZahlAus, balkenZurueck: L.balkenZurueck, balkenZeichenEin: L.balkenZeichenEin, balkenZahlGroesse: L.balkenZahlGroesse,
-      schrift5: L.schrift5 || 'auftauchen', richtung5: L.richtung5 || 'fenster', wirbelArt5: L.wirbelArt5 || 'aktuell', schnitt5: L.schnitt5 || 'bold',
+      schrift5: L.schrift5 || 'wirbeln', richtung5: L.richtung5 || 'zoom', wirbelArt5: L.wirbelArt5 || 'naechster', schnitt5: L.schnitt5 || 'bold',
       ebenenHandy5: L.ebenenHandy5, auftauchen5: L.auftauchen5, wirbelDauer5: L.wirbelDauer5, fensterAus5: L.fensterAus5, fenster5: L.fenster5,
       breite5: L.breite5, rand5: L.rand5, randMin5: L.randMin5, punkt5: L.punkt5, wirbelTakt: L.wirbelTakt, schriftZeit5: L.schriftZeit5,
       wachsen5: L.wachsen5, zahlGroesse5: L.zahlGroesse5, zahlAus5: L.zahlAus5, zusammen5: L.zusammen5, zeichenEin5: L.zeichenEin5,
       halten5: L.halten5, zoom5: L.zoom5,
       navigation: (C.leiste.art === 'leiste') ? 'leiste' : 'quadrat',
+      nav: C.leiste.nav === 'alt' ? 'alt' : 'neu',                       // Auftrag v4: Galerie als Zuhause ('neu') oder 4 Reiter
+      knopfForm: C.leiste.form === 'kreis' ? 'kreis' : 'quadrat',          // Korrektur v4: Standard Quadrat
+      kreisAbstand: (C.leiste.kreis || {}).abstand != null ? C.leiste.kreis.abstand : 2,
+      kreisSchatten: (C.leiste.kreis || {}).schatten != null ? C.leiste.kreis.schatten : 0.22,
+      uebergang: C.werke.uebergang === 'umsortieren' ? 'umsortieren' : 'einblenden',
+      ueberZeile: (C.seiten.ueber || {}).zeile || 1.9, ueberZeichen: (C.seiten.ueber || {}).zeichen != null ? C.seiten.ueber.zeichen : 0.04,
+      ueberEinleitung: (C.seiten.ueber || {}).einleitung || 1.12,
+      pille: (C.leiste.pille && C.leiste.pille.art === 'deckend') ? 'deckend' : 'glas',
+      glasUnschaerfe: C.leiste.pille ? C.leiste.pille.unschaerfe : 18, glasDeckkraft: C.leiste.pille ? C.leiste.pille.deckkraft : 0.4,
+      fMenue: SF('menue').familie, fMenueW: SF('menue').gewicht, fName: SF('name').familie, fNameW: SF('name').gewicht,
+      fText: SF('text').familie, fTextW: SF('text').gewicht,
       palette: (C.palette && C.palette.standard === 'bisher') ? 'bisher' : 'fontshare',
       farbeFontshareDunkel: '', farbeFontshareHell: '', farbeBisherDunkel: '', farbeBisherHell: '',   // '' = Wert aus config.js
       menueZeichen: C.leiste.zeichenZahl === 2 ? 2 : 1, ladeQuadrat: C.bild.ladeQuadrat || 1,
@@ -127,6 +139,23 @@
       aktivArt: (C.leiste.aktiv && C.leiste.aktiv.art === 'umriss') ? 'umriss' : 'rahmen',
       rahmenEin: C.leiste.aktiv ? C.leiste.aktiv.einrueckung : 6, rahmenLinie: C.leiste.aktiv ? C.leiste.aktiv.linie : 2
     };
+    // Versionsnummer der Standards (Runde 29.11.2026): gespeichert wird mit „arch-standard“ ein Fingerabdruck aller
+    // Standards (config.js: Werte der Werkzeuge, Ton, Sprache, werkzeuge.stand). Ändern sie sich, gelten die alten
+    // Werte der Werkzeug-Tafel nicht mehr – sie werden verworfen (auch Ton und Sprache), es gilt wieder config.js.
+    if (G.werkzeugeAn()) {
+      try {
+        var D0 = C.dunkel || {}, roh = JSON.stringify([STANDARD, D0.start, D0.standard, C.sprache, C.werkzeuge.stand || 0]);
+        var fp = 5381;
+        for (var fi = 0; fi < roh.length; fi++) fp = ((fp * 33) ^ roh.charCodeAt(fi)) >>> 0;
+        fp = (C.werkzeuge.stand || 0) + '-' + fp.toString(36);
+        if (localStorage.getItem('arch-standard') !== fp) {
+          ['arch-wahl', 'arch-ton', 'arch-ton-i', 'arch-sprache'].forEach(function (k) { localStorage.removeItem(k); });
+          localStorage.setItem('arch-standard', fp);
+          stand = {};
+        }
+        G.standardVersion = fp;
+      } catch (e) {}
+    }
     // Versteckter Wechsel (config.js → ladeschirm.geheim5): die Variante für GENAU diesen automatischen Neustart steht in
     // sessionStorage – sofort gelesen und gelöscht (selbst neu laden = wieder der Standard). Nie in localStorage.
     var einmal = null;
@@ -162,10 +191,17 @@
      dazwischen eine deutlich größere Lücke. */
   G.istHandy = function () { return (document.documentElement.clientWidth || window.innerWidth) <= C.handy.breite; };
   /** Menüquadrat statt der alten Leiste? (am Handy immer) */
-  G.istQuadrat = function () { return G.istHandy() || G.wahl.get('navigation') !== 'leiste'; };
+  G.istQuadrat = function () { return G.istHandy() || G.navNeu() || G.wahl.get('navigation') !== 'leiste'; };
+  /** Auftrag v4: Navigation „neu“ (die Galerie ist das Zuhause; config.js → leiste.nav, Werkzeug „Navigation“). */
+  G.navNeu = function () { return G.wahl.get('nav') !== 'alt'; };
+  /** Form des Knopfs samt Leiste: Kreis/Pille oder Quadrat/Rechteck (Werkzeug „Form“, config.js → leiste.form). */
+  G.istKreis = function () { return G.wahl.get('knopfForm') === 'kreis'; };
+  /** Knopf mit Symbolen und Glas-Leiste (Navigation neu immer, beide Formen; alt nur als Kreis – das alte Quadrat mit 選
+      und dem Balken gibt es nur noch mit Navigation alt). */
+  G.mitPille = function () { return G.navNeu() || G.istKreis(); };
   G.mass = function () {
     var L = C.leiste, W = document.documentElement.clientWidth || window.innerWidth, H = window.innerHeight;
-    var handy = W <= C.handy.breite, quadrat = handy || G.wahl.get('navigation') !== 'leiste';
+    var handy = W <= C.handy.breite, quadrat = handy || G.navNeu() || G.wahl.get('navigation') !== 'leiste';
     var ab = Number(G.wahl.get('abstand')) || 20;
     if (handy) ab = Math.max(4, Math.round(ab * L.handyAbstand));
     var teil = H / 4;                                                       // Höhe eines Viertels der Leiste (PC)
@@ -187,15 +223,20 @@
     var k = handy ? M.knopf : Math.round(G.klemmen(Math.min(W, H) * M.knopfAnteil, M.knopfMin, M.knopfMax));
     k = Math.max(48, k);                                                    // Tippfläche mindestens 48 × 48
     var rand = Math.round(G.klemmen(k * M.randAnteil, M.randMin, M.randMax));
+    // Kreis: schwebt bewusst – Abstand zum Fensterrand × kreisAbstand (Werkzeug „Form“, live); Quadrat wie bisher
+    if (G.istKreis && G.istKreis() && G.mitPille()) { var fa = Number(G.wahl.get('kreisAbstand')); rand = Math.round(rand * (fa > 0 ? fa : 1)); }
+    // Feinschliff Teil 4: am PC fester Abstand zum rechten und unteren Rand (config.js → leiste.menue.randPc), beide Formen
+    if (!handy && M.randPc > 0) rand = M.randPc;
     // aufgeklappt: vier Bereiche über dem Quadrat – zwei Zeichen übereinander, oder (Modus 中, „1 Zeichen“) je ein Feld
     // wie das Quadrat selbst: so groß wie der Knopf, das Zeichen so groß wie 選, mittig – wie ein Stempel
     var eins = G.sprache === 'zh' && Number(G.wahl.get('menueZeichen')) !== 2;   // (= G.einZeichen; hier, weil früher gebraucht)
     var z = eins ? Math.round(k * M.zeichenKnopf) : Math.round(k * M.zeichenAnteil), zeile = eins ? k : Math.round(z * M.zeileAnteil);
     var anteil = zeile / z;
     var platz = H - 2 * rand - k;                                           // so viel Höhe hat der Balken über dem Quadrat
-    if (4 * zeile > platz) {                                                // niedriges Fenster: Zeichen kleiner
-      zeile = Math.max(44, Math.floor(platz / 4));
-      if (4 * zeile > platz) zeile = Math.max(24, Math.floor(platz / 4));  // (nur bei winzigen Fenstern unter 44 px)
+    var nz = G.navNeu && G.navNeu() ? 3 : 4;                               // (neu: 作品 · 關於 · 聯絡 – ohne 圖集)
+    if (nz * zeile > platz) {                                               // niedriges Fenster: Zeichen kleiner
+      zeile = Math.max(44, Math.floor(platz / nz));
+      if (nz * zeile > platz) zeile = Math.max(24, Math.floor(platz / nz)); // (nur bei winzigen Fenstern unter 44 px)
       z = Math.max(10, Math.floor(zeile / anteil));
     }
     return {
@@ -228,12 +269,60 @@
     r.setProperty('--q-rand', q.rand + 'px');
     r.setProperty('--q-sicht', sichtUnten() + 'px');
     r.setProperty('--q-zeile', q.zeile + 'px');
+    r.setProperty('--q-n', G.navNeu() ? '3' : '4');
     r.setProperty('--q-zeichen', q.zeichen + 'px');
     r.setProperty('--q-zeichen-en', q.zeichenEn + 'px');
     r.setProperty('--q-zeichen-knopf', q.zeichenKnopf + 'px');
     r.setProperty('--q-strich', Math.max(1.2, Math.round(q.zeichen * C.leiste.strich * 10) / 10) + 'px');
+    // Kreis und Pille (Auftrag v4): Symbole, Strich, Ring der Pille um den Kreis, Einträge
+    var K = C.leiste.kreis || {}, P = C.leiste.pille || {};
+    r.setProperty('--k-sym', Math.round(q.knopf * (K.symbol || 0.4)) + 'px');
+    r.setProperty('--k-strich', Math.max(1.5, Math.round(q.knopf * (K.strich || 0.034) * 10) / 10) + 'px');
+    r.setProperty('--k-ring', Math.round(q.knopf * (K.ring != null ? K.ring : 0.08)) + 'px');
+    r.setProperty('--p-schrift', Math.round(G.klemmen(q.knopf * (P.schrift || 0.3), P.schriftMin || 17, P.schriftMax || 24)) + 'px');
+    r.setProperty('--p-zeile', Math.round(Math.max(44, q.knopf * (P.zeile || 0.84))) + 'px');
+    var cl = document.documentElement.classList;
+    cl.toggle('nav-neu', G.navNeu()); cl.toggle('nav-alt', !G.navNeu());
+    cl.toggle('knopf-kreis', G.istKreis()); cl.toggle('knopf-quadrat', !G.istKreis()); cl.toggle('mit-pille', G.mitPille());
+    var ks = Number(G.wahl.get('kreisSchatten'));
+    r.setProperty('--k-schatten', String(ks >= 0 && ks <= 1 ? ks : 0.22));
+    r.setProperty('--n-schrift', Math.round(G.klemmen(q.knopf * (P.nameSchrift || 0.46), P.nameMin || 13, P.nameMax || 34)) + 'px');
+    cl.toggle('pille-glas', G.wahl.get('pille') !== 'deckend'); cl.toggle('pille-deckend', G.wahl.get('pille') === 'deckend');
+    r.setProperty('--glas-blur', (Number(G.wahl.get('glasUnschaerfe')) >= 0 ? Number(G.wahl.get('glasUnschaerfe')) : 18) + 'px');
+    var ga = Number(G.wahl.get('glasDeckkraft'));
+    r.setProperty('--glas-a', String(ga >= 0 && ga <= 1 ? ga : 0.4));
+    r.setProperty('--glas-innen-a', String(P.innen != null ? P.innen : 0.42));
   }
   G.massVariablen = massVariablen;
+  /* Chinesische Schriften je Bereich (Auftrag v4, config.js → schriften, Werkzeug „Schrift“): Noto Sans TC / Noto Serif TC
+     (Teilmengen „Studio Sans TC“ / „Studio Serif TC“ mit eigenem Latein) oder Taipei Sans TC („Studio TC“, nur Bold –
+     davor Heros für Latein). CSS: --f-menue / --f-name / --f-text und je -w das Gewicht. */
+  var STAPEL = {
+    sans: '"Studio Sans TC", "Heros", "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif',
+    serif: '"Studio Serif TC", "Songti TC", "Noto Serif TC", "PMingLiU", serif',
+    taipei: '"Heros", "Studio TC", "PingFang TC", "Microsoft JhengHei", sans-serif',
+    // Nachtrag A: 源樣明體 GenYoMin / 源雲明體 GenWanMin (TW-Fassung, SIL OFL 1.1) – Teilmengen mit eigenem Latein
+    genyo: '"Studio GenYo TC", "Studio Serif TC", "Songti TC", "PMingLiU", serif',
+    genwan: '"Studio GenWan TC", "Studio Serif TC", "Songti TC", "PMingLiU", serif'
+  };
+  var NAMEN = { sans: 'Studio Sans TC', serif: 'Studio Serif TC', taipei: 'Studio TC', genyo: 'Studio GenYo TC', genwan: 'Studio GenWan TC' };
+  G.schrift = function (bereich) {
+    var g = { menue: 'fMenue', name: 'fName', text: 'fText' }[bereich] || 'fText';
+    var fam = STAPEL[G.wahl.get(g)] ? G.wahl.get(g) : 'sans', w = Number(G.wahl.get(g + 'W')) || 400;
+    return { familie: fam, stapel: STAPEL[fam], gewicht: fam === 'taipei' ? 700 : w,
+      name: NAMEN[fam] };
+  };
+  function schriftVariablen() {
+    var r = document.documentElement.style;
+    ['menue', 'name', 'text'].forEach(function (b) { var f = G.schrift(b); r.setProperty('--f-' + b, f.stapel); r.setProperty('--f-' + b + '-w', String(f.gewicht)); });
+  }
+  schriftVariablen();
+  ['fMenue', 'fMenueW', 'fName', 'fNameW', 'fText', 'fTextW'].forEach(function (k) {
+    G.wahl.bei(k, function () {
+      schriftVariablen();
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { window.dispatchEvent(new Event('resize')); });
+    });
+  });
   function cssVariablen() {
     var r = document.documentElement.style;
     var ms = function (v) { return Math.max(0, Math.round(v)) + 'ms'; };
@@ -244,6 +333,16 @@
     r.setProperty('--t-fuellung', ms(G.blende(C.leiste.fuellung)));
     r.setProperty('--t-menue', ms(G.blende(C.leiste.menue.dauer)));
     r.setProperty('--t-menue-aus', ms(G.aus(G.blende(C.leiste.menue.dauer))));
+    r.setProperty('--t-sym', ms(G.blende((C.leiste.kreis || {}).dauer || 250)));
+    r.setProperty('--t-pille', ms(G.blende((C.leiste.pille || {}).dauer || 300)));
+    r.setProperty('--t-pille-aus', ms(G.aus(G.blende((C.leiste.pille || {}).dauer || 300))));
+    // Feinschliff 2, Teil 1: Leiste in zwei Phasen – 1 rundum wachsen, 2 ausfahren; zu umgekehrt (× rausAnteil)
+    var PL = C.leiste.pille || {};
+    r.setProperty('--t-p1', ms(G.blende(PL.wachsen || 150)));
+    r.setProperty('--t-p2', ms(G.blende(PL.ausfahren || 350)));
+    r.setProperty('--t-p1-aus', ms(G.aus(G.blende(PL.wachsen || 150))));
+    r.setProperty('--t-p2-aus', ms(G.aus(G.blende(PL.ausfahren || 350))));
+    r.setProperty('--t-gleiten', ms(G.blende((C.leiste.pille || {}).gleiten || 250)));
     r.setProperty('--t-scharf', ms(G.blende(C.bild.scharf || 300)));
     r.setProperty('--b-unschaerfe', (C.bild.unschaerfe || 18) + 'px');
     r.setProperty('--b-lade', String((G.wahl && Number(G.wahl.get('ladeQuadrat'))) || C.bild.ladeQuadrat || 1));
@@ -264,6 +363,9 @@
   G.wahl.bei('menueZeichen', function () { massVariablen(); if (G.leiste && G.leiste.sprachen) G.leiste.sprachen(); });
   // Navigation Menüquadrat ↔ alte Leiste: alles misst sich neu (die Galerie hört auf „resize“)
   G.wahl.bei('navigation', function () { massVariablen(); window.dispatchEvent(new Event('resize')); });
+  ['nav', 'knopfForm', 'pille', 'glasUnschaerfe', 'glasDeckkraft', 'kreisAbstand', 'kreisSchatten'].forEach(function (k) {
+    G.wahl.bei(k, function () { massVariablen(); if (k === 'nav' || k === 'knopfForm' || k === 'kreisAbstand') window.dispatchEvent(new Event('resize')); });
+  });
   if (mqReduziert) {
     var neu = function () { G.modus = modusBestimmen(); cssVariablen(); };
     if (mqReduziert.addEventListener) mqReduziert.addEventListener('change', neu);
@@ -305,7 +407,12 @@
         '--text': tinte, '--text-rgb': t.join(', '), '--leise': tinte, '--neg-grund': tinte, '--neg-text': grund,
         '--x-hover': tinte, '--linie': 'rgba(' + t.join(', ') + ', .14)', '--feld-hover': 'rgba(' + t.join(', ') + ', .05)',
         '--q-grund': tinte, '--q-tinte': grund, '--q-tinte-rgb': g.join(', '), '--anthrazit': P.dunkel, '--hell': P.hell,
-        '--ls-farbe': tinte
+        '--ls-farbe': tinte,
+        // Glas (Auftrag v4, Vorlage gauge): getönt in der Farbe des Knopfs; Kanten je nach hellem/dunklem Glas
+        '--glas-rgb': t.join(', '),
+        // Kante (Feinschliff 2, Teil 2): weicher Lichtsaum (innen unscharf glimmend) statt einer harten hellen Linie
+        '--glas-licht': stand.dunkel ? 'rgba(255, 255, 255, .42)' : 'rgba(255, 255, 255, .3)',
+        '--glas-kontur': stand.dunkel ? 'rgba(255, 255, 255, .12)' : 'rgba(0, 0, 0, .06)'
       };
       for (var k in v) s.setProperty(k, v[k]);
       if (stand.dunkel) root.setAttribute('data-dunkel', String(stand.i + 1)); else root.removeAttribute('data-dunkel');
@@ -619,6 +726,25 @@
     if (!p) return '';
     return (G.sprache === 'en' ? (p.name.en || p.name.zh) : (p.name.zh || p.name.en)) || p.id;
   };
+  /** 作品 = Projektliste (Auftrag v4): ALLE Projekte – mit Bildern (anklickbar, pi = Index in G.projekte) und „nur Liste“
+      (pi = -1, blass) –, sortiert nach Jahr, neueste oben, ohne Jahr am Ende; bei gleichem Jahr zuerst die mit Bildern,
+      sonst die Reihenfolge aus dem Backend. Daten: data/projekte.js → liste (vom Backend); fehlt sie, die Projekte. */
+  G.liste = function () {
+    var roh = window.ARCH_DATEN && window.ARCH_DATEN.liste, l;
+    if (roh && roh.length) {
+      l = roh.map(function (e, i) {
+        return { id: e.id, name: { zh: sauber((e.name || {}).zh), en: sauber((e.name || {}).en) }, jahr: sauber(e.jahr),
+          pi: e.bilder ? G.projektIndex(e.id) : -1, nr: i };
+      });
+    } else l = G.projekte.map(function (p, i) { return { id: p.id, name: p.name, jahr: p.info.jahr, pi: i, nr: i }; });
+    function jahrZahl(j) { var m = /(\d{4})/.exec(j || ''); return m ? Number(m[1]) : null; }
+    return l.sort(function (a, b) {
+      var ja = jahrZahl(a.jahr), jb = jahrZahl(b.jahr);
+      if (ja !== jb) { if (ja == null) return 1; if (jb == null) return -1; return jb - ja; }
+      if ((a.pi >= 0) !== (b.pi >= 0)) return a.pi >= 0 ? -1 : 1;
+      return a.nr - b.nr;
+    });
+  };
   /** Gibt es einen Text in der eingestellten Sprache? Nur dann hat das Projekt eine Textkachel. */
   G.hatText = function (p) { return !!(p && p.info.text[G.sprache === 'en' ? 'en' : 'zh']); };
   /** Seiten eines Projekts in der Großansicht: alle Bilder, zuletzt die Textseite (falls es einen Text gibt). */
@@ -667,6 +793,12 @@
      Bilder erscheinen nicht alle auf einmal: nacheinander steigen sie ein wenig von unten auf und blenden ein.
      Ein Bild steigt erst, wenn es wirklich da ist (bis dahin die ruhige graue Fläche). Dauert eines zu lange,
      geht die Welle ohne es weiter; es steigt später von selbst. */
+  /** Die Welle nach dem Ladebildschirm (Bilder einzeln in zufälliger Reihenfolge, reines Einblenden) – auch beim
+      Rückweg Projekt → Galerie (Feinschliff 2, Teil 4). Werte: config.js → ladeschirm.bildDauer/gesamt/versatzMin/Max. */
+  G.auftauchenOpt = function () {
+    var L = C.ladeschirm;
+    return { hub: 0, dauer: L.bildDauer, gesamt: L.gesamt, versatzMin: L.versatzMin, versatzMax: L.versatzMax, kurve: G.kurve.rein };
+  };
   G.welle = (function () {
     var schlange = [], naechster = 0, uhr = null;
     function W() { return C.welle; }

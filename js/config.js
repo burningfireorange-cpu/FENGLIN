@@ -14,7 +14,10 @@ window.ARCH_CONFIG = {
 
   /* ---------- Werkzeuge unten links (hell/dunkel, Töne, Sprache, Abstand, Ladebildschirm, Handy-Vorschau) ---------- */
   werkzeuge: {
-    an: false                       // false = komplett ausgeblendet; dann gelten nur die Werte in dieser Datei (+ „export“)
+    an: false,                      // false = komplett ausgeblendet; dann gelten nur die Werte in dieser Datei (+ „export“)
+    stand: 2                       // Versionsnummer der Standards: gespeicherte Werkzeug-Werte gelten nur, solange sie und alle
+                                   //    Standards dieser Datei gleich bleiben (js/kern.js, „arch-standard“) – ändert sich ein
+                                   //    Standard, verwirft der Browser die alten Werte. Hochzählen = alle von Hand verwerfen.
   },
 
   /* ---------- EXPORT („fuer-github“, bau/export.py) – feste Standards an EINER Stelle ----------
@@ -29,10 +32,17 @@ window.ARCH_CONFIG = {
     'scrollen.weich': true,              // Mausrad weich
     'ladeschirm.variante': 5,            // Ladebildschirm 5 …
     'ladeschirm.richtung5': 'zoom',      // … Richtung Zoom …
-    'ladeschirm.schrift5': 'auftauchen', // … Erscheinungsart Auftauchen (= V1 des versteckten Wechsels) …
-    'ladeschirm.wirbelArt5': 'naechster',// … (Wirbeln, falls gewählt: „aktueller + nächster“ = V2)
+    'ladeschirm.schrift5': 'wirbeln',    // … Erscheinungsart Wirbeln „aktueller + nächster“ (= V1 des versteckten Wechsels) …
+    'ladeschirm.wirbelArt5': 'naechster',
     'ladeschirm.schnitt5': 'bold',       // Logo-Schnitt (Satoshi): Bold
-    'galerie.spaltenHandy': 3            // Handy: 3 Spalten
+    'galerie.spaltenHandy': 3,           // Handy: 3 Spalten
+    'werke.uebergang': 'einblenden',     // Übergang Galerie ↔ Projekt: Einblenden (nur das angeklickte Bild gleitet)
+    'leiste.nav': 'neu',                 // Navigation neu (Galerie als Zuhause)
+    'leiste.form': 'quadrat',            // Knopf samt Leiste: Quadrat/Rechteck mit Symbolen (Korrektur v4)
+    'leiste.pille.art': 'glas',          // Pille aus Glas
+    'schriften.menue': { familie: 'genyo', gewicht: 500 },  // 源樣明體 GenYoMin: Menü + Projektname am Knopf Medium …
+    'schriften.name': { familie: 'genyo', gewicht: 400 },   //    (Name am Knopf: Familie „name“, Strichstärke „menue“)
+    'schriften.text': { familie: 'genyo', gewicht: 400 }    // … Fließtext (關於, 聯絡, Projektliste) Regular
   },
 
   /* ---------- Bewegung / Easing – EINE Handschrift für alles (feste Regel, CLAUDE.md) ----------
@@ -67,12 +77,12 @@ window.ARCH_CONFIG = {
     variante: 5,                   // 5, 4, 1, 2, 3 oder '3a'
     fuellung: 2000,                // alle: der Fortschritt läuft mindestens so lange (folgt dem echten Laden)
     // --- Variante 5 (Standard): Logo „unprofessional · ▪ · studio“ in Satoshi (js/logo.js, bau/logo.py), zwei Schalter ---
-    schrift5: 'auftauchen',        // 5, Schalter 1: 'auftauchen' = jeder Buchstabe schiebt sich aus einer unsichtbaren Box (unten
+    schrift5: 'wirbeln',           // 5, Schalter 1 (Standard 'wirbeln' + wirbelArt5 'naechster' = V1): 'auftauchen' = jeder Buchstabe schiebt sich aus einer unsichtbaren Box (unten
                                    //    abgeschnitten) von unten an seinen Platz, nur Bewegung · 'schreiben' = Schreibmaschine (hart) ·
                                    //    'wirbeln' = Fluganzeige (feste Plätze; der Platz, der dran ist, wechselt zufällige Buchstaben)
                                    //    Bei allen: wann das nächste Zeichen startet, hängt am echten Laden; jede Bewegung gleich.
-    wirbelArt5: 'aktuell',         // 5 (Wirbeln): 'aktuell' = nur der Platz, der dran ist · 'naechster' = dazu der nächste · 'alle'
-    richtung5: 'zoom',             // 5, Schalter 2 (Standard 'zoom' = V1 mit Auftauchen): 'fenster' = das Quadrat wird zum Fenster auf die echte Seite und wächst, bis es
+    wirbelArt5: 'naechster',       // 5 (Wirbeln, Standard = V1): 'aktuell' = nur der Platz, der dran ist · 'naechster' = dazu der nächste · 'alle'
+    richtung5: 'zoom',             // 5, Schalter 2 (Standard 'zoom' = V1, Wirbeln „aktueller + nächster“): 'fenster' = das Quadrat wird zum Fenster auf die echte Seite und wächst, bis es
                                    //    alles füllt (die Bilder tauchen schon dabei auf) · 'zoom' = Quadrat füllt sich zum Seitengrund ·
                                    //    'rechteck' = Rechteck wächst mit dem Laden und zieht sich auf den Menüknopf zusammen
     auftauchen5: 450,              // 5 (Auftauchen): so lange schiebt sich ein Buchstabe herauf (ms, ease-out)
@@ -98,11 +108,11 @@ window.ARCH_CONFIG = {
     zoom5: 950,                    // … dann zoomt das Quadrat auf, bis es den ganzen Bildschirm füllt (erst langsam, dann schneller)
     // --- versteckter Wechsel (auch im Export): dreimal schnell aufs Menüquadrat → Countdown 3 · 2 · 1 → die Seite lädt neu
     //     und spielt die NÄCHSTE Variante (V1 → V2 → V3 → V1). Nur für genau diesen Neustart (sessionStorage, sofort gelöscht);
-    //     normales Öffnen/Neuladen = Standard = V1 (Auftauchen / Zoom). Keine Anzeige der Variante. js/leiste.js, js/kern.js (G.wahl) ---
+    //     normales Öffnen/Neuladen = Standard = V1 (Wirbeln „aktueller + nächster“ / Zoom). Keine Anzeige der Variante. js/leiste.js, js/kern.js (G.wahl) ---
     geheim5: {
       varianten: [
-        { variante: 5, schrift5: 'auftauchen', richtung5: 'zoom' },                         // V1 (Standard)
-        { variante: 5, schrift5: 'wirbeln', wirbelArt5: 'naechster', richtung5: 'zoom' },   // V2
+        { variante: 5, schrift5: 'wirbeln', wirbelArt5: 'naechster', richtung5: 'zoom' },   // V1 (Standard)
+        { variante: 5, schrift5: 'auftauchen', richtung5: 'zoom' },                         // V2
         { variante: 5, schrift5: 'schreiben', richtung5: 'zoom' }                           // V3
       ],
       fenster: 600,                // ms – drei Klicks/Tipps innerhalb dieser Zeit
@@ -162,8 +172,64 @@ window.ARCH_CONFIG = {
     gesteRuhe: 250                 // ms – so lange Ruhe, dann wird die nächste Eingabe neu erkannt (Mausrad oder Trackpad)
   },
 
+  /* ---------- Chinesische Schriften (Auftrag v4) – Teilmengen von bau/schriften.py (beim „Bestätigen“/Export neu erzeugt,
+     nur die Zeichen, die auf der Seite vorkommen). familie: 'sans' = Noto Sans TC · 'serif' = Noto Serif TC ·
+     'taipei' = Taipei Sans TC Beta (nur Bold) · 'genyo' = 源樣明體 GenYoMin TW · 'genwan' = 源雲明體 GenWanMin TW
+     (Nachtrag A); gewicht: 300 Light · 400 Regular · 500 Medium. Je Bereich getrennt
+     (Werkzeug „Schrift“): menue = Menü und Pillen (auch der Projektname am Knopf), name = Projektnamen (Liste,
+     Großansicht, Textseite), text = Texte auf 關於 / 聯絡 / Projektliste. Das Logo bleibt Satoshi Bold. ---------- */
+  schriften: {
+    menue: { familie: 'genyo', gewicht: 500 },   // 源樣明體 Medium (Menü, Projektname am Knopf)
+    name:  { familie: 'genyo', gewicht: 400 },   // Projektnamen in Liste/Großansicht Regular
+    text:  { familie: 'genyo', gewicht: 400 }    // Fließtext Regular
+  },
+
   /* ---------- Navigation: Menüquadrat (Standard) oder die alte Leiste rechts – js/leiste.js ---------- */
   leiste: {
+    /* Auftrag v4: Die Galerie ist das Zuhause (nur EINE Seite, alles andere liegt als Ebene darüber).
+       'neu' = Knopf unten rechts führt immer mit einem Klick zurück zur Galerie: Galerie = Menü (作品 · 關於 · 聯絡),
+               作品 (Projektliste) / 關於 / 聯絡 = X, Projektansicht (nur das eine Projekt) = X + Pille mit dem Namen,
+               Großansicht = X (zurück ins Projekt). Regel: Galerie = Menü-Symbol, alles andere = X, einen Schritt zurück.
+       'alt' = die bisherigen 4 Reiter (圖集 · 作品 · 關於 · 聯絡, 作品 = alle Projekte untereinander). Werkzeug „Navigation“. */
+    nav: 'neu',
+    /* Form des GANZEN Knopfs samt ausfahrender Leiste (Korrektur v4, Werkzeug „Form“): 'quadrat' (Standard) =
+       Quadrat/Rechteck · 'kreis' = Kreis/Pille. Beide deckend (helle Farbe der Palette) mit Symbolen aus feinen Strichen
+       (Menü = drei Striche, X; sie verwandeln sich ineinander) und der Glas-Leiste. Die Blätter-Knöpfe der Großansicht
+       folgen der Form. Das alte Quadrat mit 選 (und „1 Zeichen“, Rahmen) gibt es nur noch mit Navigation alt. */
+    form: 'quadrat',
+    kreis: {
+      symbol: 0.4,                 // Breite der Symbole = Kantenlänge/Durchmesser × Wert
+      strich: 0.034,               // Strichstärke = Kantenlänge/Durchmesser × Wert (mindestens 1,5 px)
+      dauer: 250,                  // ms – Verwandlung der Striche (ease-in-out)
+      ring: 0.08,                  // die Leiste ragt so weit (× Kantenlänge) rings um den Knopf hinaus (rundum gleich)
+      abstand: 2,                  // nur Kreis: Abstand zum Fensterrand = bisheriger Abstand (Quadrat) × Wert – er schwebt
+      schatten: 0.22               // nur Kreis: Deckkraft des sehr weichen Schattens (0–1; Werkzeug „Form“, live)
+    },
+    /* Pille hinter dem Kreis (Vorlage: die gläserne Leiste von gauge – Werte von dort): Menü = nach oben, darin
+       untereinander die Einträge; Projektansicht = nach links, darin der Projektname. 'glas' (Standard) = milchig,
+       halbtransparent, der Hintergrund scheint unscharf durch, feine Kante · 'deckend' = in der Farbe des Knopfs.
+       Regel: deckend = Knopf, helles Glas = wo du bist (Innen-Pille), Glas = Rest. Werkzeug „Pille“. */
+    pille: {
+      art: 'glas',
+      unschaerfe: 18,              // px – gauge: --blur 18px (dazu saturate 1.5)
+      deckkraft: 0.4,              // 0–1 – Glas in der hellen Farbe der Palette (gauge 0,52; Feinschliff 2: durchsichtiger, damit
+                                   //    es auch über dunklem Grund nach Glas aussieht)
+      schrift: 0.3,                // (Navigation alt, Kreis) Schriftgröße = Durchmesser × Wert …
+      schriftMin: 17, schriftMax: 24,  // … in diesen Grenzen (px)
+      zeile: 0.84,                 // (alt) Höhe je Eintrag
+      zeichen: 0.63,               // Menüwörter SENKRECHT: Zeichengröße = Kantenlänge × Wert (Feinschliff 2: 10 % kleiner als 0,7);
+                                   //    der Projektname in der Leiste hat genau diese Größe (und die Strichstärke des Menüs)
+      zeichenEn: 0.34,             // Englisch (gedreht, nur Werkzeug): Schriftgröße = Kantenlänge × Wert
+      luft: 0.32,                  // Abstand über und unter jedem Wort = Zeichengröße × Wert (eng); dazwischen haarfeine Linien
+      dauer: 300,                  // ms – (alt) Aus-/Einfahren; Rückmeldung nach dem Antippen
+      wachsen: 150,                // ms – Leiste Phase 1: wächst um die Knopfmitte rundum bis zum Rand (ease-out)
+      ausfahren: 350,              // ms – Leiste Phase 2: fährt nach oben (Menü) bzw. links (Name) aus (ease-in-out);
+                                   //    zu: erst Phase 2 zurück, dann Phase 1 (je × bewegung.rausAnteil)
+      blitz: 150,                  // ms – angetipptes Feld leuchtet kurz auf, dann fährt die Leiste zu und die Ebene öffnet
+      nameSchrift: 0.46,           // (nur noch Rückfall) Projektname: seit Feinschliff 2 = Größe der Menüzeichen; höchstens
+      nameMax: 34,                 //    nameMax px (passt er nicht: kleiner bis nameMin, dann zweizeilig – nie abgeschnitten;
+      nameMin: 15                  //    die Leiste passt sich an)
+    },
     aktiv: {                       // Markierung des aktiven Bereichs (Werkzeug „aktiv: Rahmen / Umriss“)
       art: 'rahmen',               // 'rahmen' = alle Zeichen gefüllt, der aktive mit hohlem Rahmen · 'umriss' = aktiver nur als Umriss
       einrueckung: 6,              // px – Rahmen vom Feldrand nach innen gerückt (links/rechts; rundum gleicher Abstand zur Tinte)
@@ -183,6 +249,7 @@ window.ARCH_CONFIG = {
       knopfMin: 56, knopfMax: 84,  // … in diesen Grenzen (px)
       randAnteil: 0.36,            // Abstand zum rechten UND unteren sichtbaren Fensterrand = Kantenlänge × Wert …
       randMin: 16, randMax: 32,    // … in diesen Grenzen (px); unten zählt ab der Safari-Leiste bzw. dem sicheren Bereich
+      randPc: 40,                  // PC (Feinschliff): Abstand fest so viele px (beide Formen; null = wie Handy aus randAnteil)
       zeichenAnteil: 0.5,          // Menü: Schriftgröße der Bereiche = Kantenlänge × Wert (zwei Zeichen übereinander) …
       zeileAnteil: 2.9,            // … Höhe je Bereich = Schriftgröße × Wert (mindestens 44 px; niedriges Fenster: kleiner, der
                                    //    Balken passt immer ins Fenster)
@@ -231,18 +298,30 @@ window.ARCH_CONFIG = {
     vorratReihen: 2,               // Ladebildschirm wartet NUR auf die Kacheln im ersten Bildschirm + so viele Reihen darunter
                                    //    (bzw. darüber) und die Schriften – keine großen Fassungen, keine Zeit-Obergrenze; der Rest
                                    //    lädt danach im Hintergrund (erst Kacheln in Scrollrichtung, dann die großen Fassungen)
+    wiederholen: 3,                // dasselbe Bild erst wieder, wenn sein voriges Vorkommen so viele Fensterhöhen entfernt ist
+                                   //    (in jeder Spalte; nie zweimal im Fenster samt Vorrat; mit wenigen Bildern entsprechend weniger)
     entfernenBildschirme: 4,       // weiter entfernte Bilder aus der Seite nehmen
     grossNachladen: true           // danach unbemerkt die großen Fassungen nachladen (schärfer auf hochauflösenden Schirmen)
   },
 
   /* ---------- 作品 – alle Projekte als Blöcke (Reihenfolge wie im Backend) ---------- */
   werke: {
-    titel: true,                   // Projektnamen über den Blöcken (Werkzeug „Projektnamen in 作品“: an / aus)
+    titel: false,                  // (wie im Export) Projektnamen über den Blöcken (Werkzeug „Projektnamen in 作品“: an / aus)
     abstandOhneTitel: 3,           // ohne Projektnamen: Abstand zwischen den Blöcken = Bildabstand × Wert …
-    blockabstandHandy: null,       // … Handy und PC getrennt, gleiche Einheit (× Bildabstand; Werkzeug „Blockabstand
-    blockabstandPc: null,          //    Handy / PC“); null = abstandOhneTitel
+    blockabstandHandy: 15,       // … Handy und PC getrennt, gleiche Einheit (× Bildabstand; Werkzeug „Blockabstand
+    blockabstandPc: 20,            //    Handy / PC“); null = abstandOhneTitel
     vorladenUm: 6,                 // nach dem Ladebildschirm: Kacheln von 作品 vorladen – zuerst je so viele Nachbarn jedes
                                    //    sichtbaren Bildes im 圖集 (Sprungziele per Bildklick), dann alle Projekte von oben
+    /* Übergang Galerie ↔ Projekt (Korrektur v4, Werkzeug „Übergang“): 'einblenden' (Standard) = alle anderen Bilder
+       blenden aus, DANACH gleitet NUR das angeklickte an seinen Platz (nie über andere Bilder), dann blenden die übrigen
+       nacheinander ein (zurück umgekehrt) · 'umsortieren' = bisher (alle sichtbaren Bilder gleiten an ihren Platz). */
+    uebergang: 'einblenden',
+    einDauer: 450,                 // ms – Einblenden: jedes übrige Projektbild blendet so lange ein (zurück: × rausAnteil aus) …
+    einVersatz: 70,                // ms – … so weit versetzt nacheinander (zurück: halb so weit)
+    einAus: 200,                   // ms – Einblenden hin: zuerst blenden ALLE anderen Galeriebilder so lange aus (ease-in),
+                                   //    erst dann gleitet das angeklickte allein (flug) über leere Fläche an seinen Platz
+    einZurueck: 400,               // ms – zurück: das Bild gleitet allein so lange (passend zur Strecke) an seinen Galerieplatz,
+                                   //    ERST DANACH blendet die Galerie drumherum ein (einblenden)
     flug: 900,                     // 圖集 → 作品: die Bilder gleiten an ihren Platz im Block
     ausblenden: 520,               // die übrigen Bilder der Galerie blenden aus
     aufsteigenNach: 380,           // danach steigen die restlichen Bilder auf
@@ -283,14 +362,19 @@ window.ARCH_CONFIG = {
 
   /* ---------- 關於 / 聯絡 ---------- */
   seiten: {
-    ueberblendung: 380             // blenden neben der Leiste ein und aus
+    ueberblendung: 380,            // blenden neben der Leiste ein und aus
+    ueber: {                       // 關於 – Satz des Texts (Korrektur v4; Werkzeug „關於“, live): Blocksatz, keine Trennung
+      zeile: 1.9,                  //    innerhalb von Wörtern, kein einzelnes Zeichen in der letzten Zeile. Zeilenabstand …
+      zeichen: 0.04,               //    … Zeichenabstand (em) …
+      einleitung: 1.12             //    … erster Absatz (Einleitung) so viel größer
+    }
   },
 
   /* ---------- Farbpalette – gilt ÜBERALL (Seite, Ladebildschirm, Menüknopf, Menübalken, alle Schriften, Projekttitel,
      關於, 聯絡): immer nur zwei Farben. Dunkel: Grund = dunkle Farbe, alles andere hell; hell umgekehrt.
      Werkzeug „Palette“ unten links (Umschalten und beide Farben live). ---------- */
   palette: {
-    standard: 'fontshare',         // 'fontshare' | 'bisher'
+    standard: 'bisher',            // 'fontshare' | 'bisher' (Standard wie im Export)
     fontshare: { dunkel: '#111110', hell: '#ffffdf' },   // aus dem Referenz-Screenshot (_Import/Referenz/) ausgelesen
     bisher: { dunkel: null, hell: '#ffffff' }            // dunkel: null = der gewählte Anthrazit-Ton (dunkel.toene)
   },

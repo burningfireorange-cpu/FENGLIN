@@ -32,7 +32,8 @@
   --l-zeichen: 80px; --l-zeichen-en: 50px; --l-luecke: 60px; --l-breite: 130px; --l-strich: 2px; --l-unten: 34px;
   /* Englisch: Heros (freie Helvetica-Variante), Chinesisch: Studio TC (= Taipei Sans TC Beta Bold, Teilmenge);
      fonts/schriften.css. Dahinter Systemschriften für Zeichen, die (noch) nicht in der Teilmenge sind. */
-  --schrift: "Heros", "Studio TC", "Helvetica Neue", Helvetica, Arial, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  --schrift: "Heros", "Studio Sans TC", "Studio TC", "Helvetica Neue", Helvetica, Arial, "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  /* Auftrag v4: Noto Sans TC Regular überall (Teilmenge „Studio Sans TC“); je Bereich umschaltbar (js/kern.js → G.schrift) */
 }
 
 /* Dunkel: Anthrazit statt Schwarz, Schrift warmes Hellgrau. Das Negativ dreht sich um: helles Feld, dunkles Zeichen. */
@@ -215,6 +216,7 @@ body.im-wechsel .wand, body.im-wechsel .werke { pointer-events: none; overflow: 
   font-variant-numeric: tabular-nums;
 }
 .wk-jahr[hidden] { display: none; }
+.werke .flaeche > [hidden] { display: none !important; }   /* Projektansicht: die anderen Projekte, ausgeblendete Titel/Textkacheln */
 
 /* Textkachel: so groß wie eine Bildkachel, massive Fläche; oben Eckdaten, darunter der Text */
 .wk-kachel {
@@ -238,7 +240,7 @@ body.im-wechsel .wand, body.im-wechsel .werke { pointer-events: none; overflow: 
 
 /* Inhalt von Textkachel und Textseite */
 .tx-kopf { margin: 0 0 1.2em; }
-.tx-titel { margin: 0; font-size: 1.6em; line-height: 1.3; font-weight: 700; letter-spacing: .06em; }
+.tx-titel { margin: 0; font-size: 1.6em; line-height: 1.3; font-family: var(--f-name); font-weight: var(--f-name-w, 400); letter-spacing: .06em; }
 .tx-unter { margin: .3em 0 0; color: var(--leise); font-size: .8em; letter-spacing: .04em; }
 .tx-eckdaten {
   margin: 0 0 1.1em; padding: 0 0 .9em;
@@ -379,7 +381,7 @@ body.im-wechsel .wand, body.im-wechsel .werke { pointer-events: none; overflow: 
   display: flex; align-items: baseline; gap: 16px;
   font-size: 16px; line-height: 1.3; letter-spacing: .06em; white-space: nowrap;
 }
-.b-name { overflow: hidden; text-overflow: ellipsis; }
+.b-name { overflow: hidden; text-overflow: ellipsis; font-family: var(--f-name); font-weight: var(--f-name-w, 400); }
 .b-zahl { color: var(--leise); font-variant-numeric: tabular-nums; letter-spacing: .04em; }
 
 /* ------------------------------------------------------------------
@@ -516,6 +518,7 @@ html[data-ton="dunkel"] { --ls-farbe: #ffffff; }
 .ls5-mass { position: absolute; left: var(--q-links); top: calc(var(--q-rand) + env(safe-area-inset-top, 0px)); width: 0; height: 0; }
 .ls5-schrift { position: absolute; left: 0; top: 0; display: block; overflow: visible; fill: var(--ls5-tinte); }
 .ls5-punkt { position: absolute; left: 50%; top: 50%; width: 0; height: 0; background: var(--ls5-tinte); overflow: hidden; visibility: hidden; }
+.ls5-punkt.ls5-kreis { border-radius: 50%; }
 .ls5-zahl { position: absolute; display: block; overflow: visible; fill: var(--q-tinte); }
 .ls-leinwand { position: absolute; left: 0; top: 0; display: block; image-rendering: crisp-edges; image-rendering: pixelated; }
 
@@ -571,7 +574,7 @@ html.bewegung-reduziert .m-zeichen, html.bewegung-reduziert .m-x { transform: no
 /* der Balken: dieselbe Fläche wie das Quadrat, nach oben verlängert (zu: nur so hoch wie das Quadrat, unter ihm verborgen) */
 html.nav-quadrat .m-balken {
   display: block; position: fixed; z-index: 57; right: var(--q-rechts); bottom: var(--q-unten);
-  width: var(--q-knopf); height: calc(var(--q-knopf) + 4 * var(--q-zeile));
+  width: var(--q-knopf); height: calc(var(--q-knopf) + var(--q-n, 4) * var(--q-zeile));
   background: var(--q-grund);
   clip-path: inset(calc(100% - var(--q-knopf)) 0 0 0);
   visibility: hidden;
@@ -632,4 +635,245 @@ html.nav-quadrat .leiste[data-sprache="en"] .l-wort { font-size: var(--q-zeichen
   html.nav-quadrat .b-vor { right: calc(var(--q-rechts) + max(var(--q-knopf), 48px) + 10px); }
   html.nav-quadrat .b-schild { bottom: calc(var(--q-unten) + max(var(--q-knopf), 48px) + 8px); max-width: calc(100vw - 2 * var(--q-rand)); height: auto; }
   .b-text-inhalt { font-size: 16px; padding: 22px 20px; }
+}
+
+/* ------------------------------------------------------------------
+   Auftrag v4 – Knopf als Kreis, Symbole aus einer feinen Linie, Pille im Stil der gläsernen Leiste von gauge
+   (js/leiste.js; html.knopf-kreis, html.pille-glas|pille-deckend, html.nav-neu – gesetzt von js/kern.js).
+   Regel überall: deckend = Knopf, Glas = Leiste (seit der Korrektur keine Innen-Pille mehr).
+   Glas (Werte aus gauge, css/style.css → .g-hg): Unschärfe 18 px + saturate(1.5), Deckkraft 0,52, innen eine helle
+   Kante 1 px, außen eine feine Kontur 1 px, weicher Schatten 0 8px 28px. Getönt in der Farbe des Knopfs
+   (--glas-rgb = helle Farbe der Palette; hell: umgekehrt), Schrift darin in der Tinte des Knopfs.
+   ------------------------------------------------------------------ */
+:root { --glas-rgb: 255, 255, 255; --glas-licht: rgba(255, 255, 255, .7); --glas-kontur: rgba(0, 0, 0, .1); --glas-blur: 18px; --glas-a: .52; --glas-innen-a: .42;
+  --k-sym: 21px; --k-strich: 1.8px; --k-ring: 4px; --p-schrift: 18px; --p-zeile: 46px;
+  --f-menue: var(--schrift); --f-name: var(--schrift); --f-text: var(--schrift); }
+/* Form (Korrektur v4, html.knopf-kreis | knopf-quadrat): Kreis/Pille oder Quadrat/Rechteck – beide deckend, mit Symbolen
+   und der Glas-Leiste (html.mit-pille). Kreis: schwebt bewusst – größerer Abstand zum Rand (js/kern.js → quadratMass) und
+   ein sehr weicher Schatten (--k-schatten, Werkzeug „Form“). */
+html.knopf-kreis .m-knopf { border-radius: 50%; }
+html.mit-pille.knopf-kreis .m-knopf {
+  box-shadow: 0 10px 40px rgba(0, 0, 0, var(--k-schatten, .22)), 0 2px 10px rgba(0, 0, 0, calc(var(--k-schatten, .22) * .35));
+}
+html.mit-pille .m-zeichen, html.mit-pille .m-x { display: none; }
+/* Symbol: drei gleiche Striche (gleiche Stärke, gleiche runden Enden, Farbe der Tinte); jede Form ist dieselbe Liste
+   translate · rotate · scaleX – so verwandeln sich die Striche ineinander (ease-in-out) */
+.m-sym { display: none; position: absolute; left: 50%; top: 50%; width: 0; height: 0; pointer-events: none; }
+html.mit-pille .m-sym { display: block; }
+html.knopf-quadrat .m-sym i { border-radius: 0; }      /* eckig zum Quadrat */
+.m-sym i {
+  position: absolute; left: calc(var(--k-sym) / -2); top: calc(var(--k-strich) / -2);
+  width: var(--k-sym); height: var(--k-strich); border-radius: var(--k-strich);
+  background: currentColor;
+  transform: translate(0, 0) rotate(0deg) scaleX(1);
+  transition: transform var(--t-sym, 250ms) var(--kurve), opacity var(--t-sym, 250ms) var(--kurve);
+}
+.m-knopf[data-sym="menue"] .m-s1 { transform: translate(0, calc(var(--k-sym) * -.3)) rotate(0deg) scaleX(1); }
+.m-knopf[data-sym="menue"] .m-s3 { transform: translate(0, calc(var(--k-sym) * .3)) rotate(0deg) scaleX(1); }
+.m-knopf[data-sym="x"] .m-s1 { transform: translate(0, 0) rotate(45deg) scaleX(.92); }
+.m-knopf[data-sym="x"] .m-s2 { transform: translate(0, 0) rotate(0deg) scaleX(0); opacity: 0; }
+.m-knopf[data-sym="x"] .m-s3 { transform: translate(0, 0) rotate(-45deg) scaleX(.92); }
+/* Pfeil zurück nach links: der mittlere Strich ist der Schaft, die beiden anderen die Spitze (links) */
+.m-knopf[data-sym="zurueck"] .m-s1 { transform: translate(calc(var(--k-sym) * -.323), calc(var(--k-sym) * -.177)) rotate(-45deg) scaleX(.5); }
+.m-knopf[data-sym="zurueck"] .m-s3 { transform: translate(calc(var(--k-sym) * -.323), calc(var(--k-sym) * .177)) rotate(45deg) scaleX(.5); }
+.m-knopf.ohne-zeichen .m-sym { opacity: 0; }
+html.bewegung-reduziert .m-sym i { transition: opacity var(--t-sym, 250ms) var(--kurve); }
+html.nav-neu .leiste .l-galerie { display: none; }        /* neu: kein Eintrag „Galerie“ (Quadrat-Menü und alte Leiste) */
+
+/* Pillen: Menü (nach oben) und Projektname (nach links). Hinter dem Kreis, rechts/unten mit dem Ring um ihn, Ecken mit
+   demselben Mittelpunkt wie der Kreis. Zu: so groß wie Kreis + Ring und unsichtbar; auf: wächst (ease-in-out), zu:
+   zieht sich zügig zusammen. Die Wörter liegen IN der Pille (overflow hidden) und werden von ihrer Kante beschnitten.
+   Glas: das Element blendet und wächst selbst (nie ein Elternteil – sonst bricht die Unschärfe). */
+.m-pille, .m-name { display: none; }
+html.nav-quadrat.mit-pille .m-balken, html.nav-quadrat.mit-pille .leiste { display: none; }
+/* Feinschliff 2, Teil 1: zwei Phasen. Die Leiste startet EXAKT in Größe und Lage des Knopfs, genau dahinter (unsichtbar).
+   Phase 1 (--t-p1, ease-in-out wie alles Wachsen): sie wächst GLEICHMÄSSIG um die Mitte des Knopfs in alle vier Richtungen bis zu ihrem Rand
+   (--p-r: 0 → --k-ring). Breite und Höhe werden AUS --p-r gerechnet (nicht eigens animiert) – die Mitte kann sich dabei
+   nie verschieben. Phase 2 (--t-p2, ease-in-out, startet erst nach Phase 1): sie fährt nach oben aus (Menü, --p-y) bzw.
+   nach links (Name, --p-x; zweizeilig zugleich nach oben und unten gleich, --p-u). Der Inhalt steht fest zum Knopf und
+   wird von der Kante aufgedeckt (kein Einblenden). Zu: genau umgekehrt (erst Phase 2 zurück, dann Phase 1 hinter den Knopf,
+   je × rausAnteil), dann visibility hidden. Deckend von Anfang an; --p-* sind registriert (@property), damit sie gleiten. */
+@property --p-r { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --p-u { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --p-x { syntax: '<length>'; inherits: true; initial-value: 0px; }
+@property --p-y { syntax: '<length>'; inherits: true; initial-value: 0px; }
+html.nav-quadrat.mit-pille .m-pille, html.nav-quadrat .m-name {
+  display: block; position: fixed; z-index: 57;
+  --p-r: 0px; --p-u: 0px; --p-x: 0px; --p-y: 0px;
+  right: calc(var(--q-rechts) - var(--p-r)); bottom: calc(var(--q-unten) - var(--p-r) - var(--p-u));
+  width: calc(var(--q-knopf) + 2 * var(--p-r) + var(--p-x)); height: calc(var(--q-knopf) + 2 * var(--p-r) + var(--p-y));
+  border-radius: calc(var(--q-knopf) / 2 + var(--p-r));
+  overflow: hidden;
+  color: var(--q-tinte);
+  background: rgba(var(--glas-rgb), var(--glas-a));
+  -webkit-backdrop-filter: blur(var(--glas-blur)) saturate(1.5);
+  backdrop-filter: blur(var(--glas-blur)) saturate(1.5);
+  box-shadow: inset 0 0 0 0 transparent, 0 0 0 0 transparent, 0 0 0 rgba(0, 0, 0, 0);
+  visibility: hidden;
+  transition: --p-x var(--t-p2-aus, 260ms) var(--kurve), --p-y var(--t-p2-aus, 260ms) var(--kurve), --p-u var(--t-p2-aus, 260ms) var(--kurve),
+    --p-r var(--t-p1-aus, 110ms) var(--kurve) var(--t-p2-aus, 260ms),
+    box-shadow var(--t-p1-aus, 110ms) var(--kurve) var(--t-p2-aus, 260ms),
+    visibility 0s linear calc(var(--t-p2-aus, 260ms) + var(--t-p1-aus, 110ms));
+}
+html.nav-quadrat.mit-pille.knopf-quadrat .m-pille, html.nav-quadrat.knopf-quadrat .m-name { border-radius: 0; }          /* Quadrat/Rechteck */
+html.pille-deckend .m-pille, html.pille-deckend .m-name {
+  background: var(--q-grund); -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+/* offen; Kante (Feinschliff 2, Teil 2): ein weicher Lichtsaum – innen ein unscharfes helles Glimmen (1,5 px weich), außen
+   nur ein Hauch Kontur; keine harte helle Linie */
+html.nav-quadrat.mit-pille body.menue-offen .m-pille, body.name-offen .m-name:not(.verborgen) {
+  --p-r: var(--k-ring); visibility: visible;
+  box-shadow: inset 0 0 1.5px .5px var(--glas-licht), 0 0 1px 0 var(--glas-kontur), 0 8px 28px rgba(0, 0, 0, .08);
+  transition: --p-r var(--t-p1, 150ms) var(--kurve), box-shadow var(--t-p1, 150ms) var(--kurve),
+    --p-x var(--t-p2, 350ms) var(--kurve) var(--t-p1, 150ms), --p-y var(--t-p2, 350ms) var(--kurve) var(--t-p1, 150ms),
+    --p-u var(--t-p2, 350ms) var(--kurve) var(--t-p1, 150ms), visibility 0s;
+}
+html.pille-deckend body.menue-offen .m-pille, html.pille-deckend body.name-offen .m-name { box-shadow: 0 0 0 .5px var(--glas-kontur); }
+html.nav-quadrat.mit-pille body.menue-offen .m-pille { --p-y: var(--p-y-ziel, 0px); }
+body.name-offen .m-name:not(.verborgen) { --p-x: var(--n-x-ziel, 0px); --p-y: var(--n-y-ziel, 0px); --p-u: var(--n-ueber, 0px); }   /* zweizeilig: nach oben und unten gleich */
+/* Bewegung reduzieren: nur Blenden (keine Größenänderung sichtbar) */
+html.bewegung-reduziert.nav-quadrat .m-pille, html.bewegung-reduziert.nav-quadrat .m-name { opacity: 0; transition: opacity var(--t-pille-aus, 190ms) var(--kurve-raus), visibility 0s linear var(--t-pille-aus, 190ms) !important; }
+html.bewegung-reduziert.nav-quadrat.mit-pille body.menue-offen .m-pille, html.bewegung-reduziert.nav-quadrat body.name-offen .m-name { opacity: 1; transition: opacity var(--t-pille, 250ms) var(--kurve-rein), visibility 0s !important; }
+/* Einträge (Korrektur v4): untereinander über dem Knopf, jedes Wort SENKRECHT als kleine Säule (Zeichen untereinander,
+   fast so breit wie der Knopf – Größe --p-zeichen aus js/leiste.js), enge Abstände, dazwischen haarfeine Linien über die
+   Innenbreite der Leiste. Keine aktive Markierung; angetippt leuchtet das Feld kurz auf (.blitz), dann öffnet die Ebene.
+   Feste Breite (rechts verankert) – nichts fließt beim Wachsen um. */
+.m-p-liste { position: absolute; right: 0; bottom: 0; }
+.m-p-eintrag {
+  position: relative; z-index: 1; display: flex; align-items: center; justify-content: center;
+  width: 100%; margin: 0; padding: 0; border: 0; background: transparent;
+  color: var(--q-tinte);
+}
+.m-p-eintrag[hidden] { display: none; }
+.m-p-eintrag:not([hidden]) ~ .m-p-eintrag::before {
+  content: ''; position: absolute; top: -.5px; left: calc(var(--k-ring) * 2); right: calc(var(--k-ring) * 2); height: 1px;
+  background: rgba(var(--q-tinte-rgb), .28); pointer-events: none;
+}
+.m-p-eintrag::after {             /* kurzes Aufleuchten als Rückmeldung */
+  content: ''; position: absolute; inset: 1px var(--k-ring); z-index: -1; pointer-events: none;
+  background: rgba(var(--q-tinte-rgb), .16); opacity: 0;
+  transition: opacity var(--t-pille-aus, 225ms) var(--kurve-raus);
+}
+html.knopf-kreis .m-p-eintrag::after { border-radius: calc(var(--q-knopf) / 2); }
+.m-p-eintrag.blitz::after { opacity: 1; transition: opacity 70ms var(--kurve-rein); }
+.m-p-wort {
+  display: inline-block; white-space: nowrap;
+  writing-mode: vertical-rl; text-orientation: upright;
+  font-family: var(--f-menue); font-weight: var(--f-menue-w, 400); font-size: var(--p-zeichen, 40px); line-height: 1; letter-spacing: .04em;
+  transition: opacity .2s var(--kurve);
+}
+.m-pille[lang="en"] .m-p-wort { text-orientation: mixed; letter-spacing: .02em; }
+@media (hover: hover) { .m-p-eintrag:hover .m-p-wort { opacity: .62; } }
+.m-p-eintrag:focus-visible { outline: none; }
+.m-p-eintrag:focus-visible .m-p-wort { outline: 1.5px solid var(--q-tinte); outline-offset: 5px; }
+/* Projektname links am Knopf – als Titel (Korrektur v4): eigene Größe --n-schrift, Schrift der Projektnamen; lange Namen
+   kleiner, notfalls zweizeilig – nie abgeschnitten */
+.m-name-text {
+  position: absolute; top: auto;                     /* Lage fest zum Knopf (js/leiste.js → nameMessen: bottom, right, transform) */
+  font-family: var(--f-name); font-weight: var(--f-menue-w, 400);   /* Feinschliff Teil 5: Strichstärke wie die Menüwörter */ font-size: var(--n-schrift, 26px); line-height: 1.25; letter-spacing: .05em;
+  text-align: left;
+}
+.m-name.verborgen { visibility: hidden !important; }
+
+/* 作品 = Projektliste (Auftrag v4): ruhig gesetzt wie 聯絡 – Name links, Jahr rechts, haarfeine Trennlinien; Projekte
+   mit Bildern hell und anklickbar, „nur Liste“ blass (40 %), ohne Zeiger-/Tipp-Effekt */
+.s-liste .s-tafel, .s-inhalt.s-liste .s-tafel { max-width: 560px; align-items: stretch; text-align: left; }
+ul.s-liste { list-style: none; margin: 0; padding: 0; width: 100%; font-family: var(--f-text); font-weight: var(--f-text-w, 400); }
+ul.s-liste li { border-top: 1px solid var(--linie); }
+/* Nachtrag C: Kopf „作品年表“ mittig über der obersten Linie (Stil wie der Kopf von 聯絡); Zeilen enger, damit die Liste
+   am PC ohne Scrollen passt (--l-pad aus js/seiten.js → listeMasse); sonst scrollt die Liste selbst mit weichem Ausblenden */
+.s-kopf { align-self: center; margin: 0 0 1.1em; font-family: var(--f-text); font-weight: 500; font-size: 26px; line-height: 1.2;
+  letter-spacing: .32em; text-indent: .32em; color: var(--text); text-align: center; }
+.s-inhalt[lang="en"] .s-kopf { letter-spacing: .06em; text-indent: 0; }
+ul.s-liste .s-l-zeile { padding-top: var(--l-pad, .62em); padding-bottom: var(--l-pad, .62em); }
+ul.s-liste.s-l-eng .s-l-zeile { min-height: 0; line-height: 1.3; }      /* PC, eng gesetzt (Maus – keine Tippfläche nötig) */
+@media (max-width: 760px) { ul.s-liste .s-l-zeile { padding-top: var(--l-pad, .55em); padding-bottom: var(--l-pad, .55em); } }
+ul.s-liste.s-l-scroll { overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  --f-o: 0px; --f-u: 0px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 var(--f-o), #000 calc(100% - var(--f-u)), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--f-o), #000 calc(100% - var(--f-u)), transparent 100%); }
+ul.s-liste.s-l-scroll::-webkit-scrollbar { display: none; }
+ul.s-liste.s-l-oben { --f-o: 44px; }
+ul.s-liste.s-l-unten { --f-u: 44px; }
+@media (max-width: 760px) { .s-kopf { font-size: 22px; } }
+ul.s-liste li:last-child { border-bottom: 1px solid var(--linie); }
+.s-l-zeile {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 1.5em;
+  width: 100%; min-height: 44px; margin: 0; padding: .62em 0; border: 0; background: transparent;
+  color: var(--text); text-align: left; font: inherit; font-size: 18px; line-height: 1.45; letter-spacing: .06em;
+}
+.s-l-name { font-family: var(--f-name); font-weight: var(--f-name-w, 400); }
+.s-l-jahr { flex: none; font-variant-numeric: tabular-nums; letter-spacing: .04em; color: var(--leise); }
+.s-l-blass { opacity: .4; pointer-events: none; -webkit-user-select: none; user-select: none; }
+@media (hover: hover) { button.s-l-zeile:hover .s-l-name { opacity: .62; } }
+button.s-l-zeile:focus-visible { outline-offset: 2px; }
+@media (max-width: 760px) { .s-l-zeile { font-size: 17px; padding: .55em 0; } }
+html.knopf-kreis .b-knopf { border-radius: 50%; }   /* Großansicht: Pfeile rund wie der Kreis */
+
+/* 關於 und 聯絡 (Auftrag v4): ruhig wie eine Visitenkarte / ein Impressum – linksbündiger Block, mittig auf der
+   abgedunkelten Galerie; links klein und blass die Bezeichnung, rechts der Wert in normaler Schrift (Fließtextgröße),
+   haarfeine Trennlinien. Schrift: Bereich „Texte“ (--f-text). Die riesigen fetten Zeilen von früher entfallen. */
+.s-inhalt.s-ueber, .s-inhalt.s-kontakt, .s-inhalt.s-liste {
+  text-align: left; font-family: var(--f-text); font-weight: var(--f-text-w, 400);
+  font-size: 17px; line-height: 1.85; letter-spacing: .04em;
+}
+.s-ueber .s-tafel { max-width: 620px; align-items: stretch; }
+.s-kontakt .s-tafel { max-width: 640px; align-items: stretch; }
+.s-ueber .s-foto { width: var(--s-foto-b, 620px); max-width: 100%; }
+.s-ueber .s-foto-leer { background: rgba(var(--text-rgb), .07); }
+/* 關於 – Satz (Korrektur v4): Blocksatz, Zeilenabstand ~1,9, minimaler Zeichenabstand (alles live, --ue-*), erster
+   Absatz als Einleitung etwas größer; Wörter brechen nicht um (span.s-w aus js/seiten.js → satz) */
+.s-ueber.s-ohne-foto .s-text { margin-top: 0; }        /* Nachtrag B: ohne Foto beginnt der Block mit dem Text (senkrecht mittig) */
+.s-ueber .s-text { max-width: none; margin: 22px 0 0; line-height: var(--ue-zeile, 1.9); letter-spacing: var(--ue-zeichen, .04em);
+  text-align: justify; text-justify: inter-character; hyphens: none; }
+.s-ueber .s-text p { margin: 0 0 .55em; text-wrap: pretty; }
+.s-ueber .s-text .s-einleitung { font-size: calc(var(--ue-einleitung, 1.12) * 1em); }
+.s-ueber .s-w { white-space: nowrap; }
+.s-ueber .s-sp { display: inline-block; width: .3em; }     /* fester Abstand statt Leerzeichen (wird nie gedehnt, Teil 8) */
+/* Gründer als Unterschrift (Feinschliff 2, Teil 5): eine Zeile direkt unter dem letzten Absatz – rechts bündig an der
+   rechten Textkante klein und blass 創始合夥人, dahinter die Namen; auf derselben Höhe (Grundlinie) links 聯絡我們 */
+.s-unterschrift { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; column-gap: 1.5em; row-gap: .4em;
+  width: 100%; margin: .15em 0 0; }
+.s-sig { margin: 0 0 0 auto; text-align: right; white-space: nowrap; font-size: 15px; }
+.s-sig-bez { font-size: 12px; letter-spacing: .14em; opacity: .55; margin-right: .9em; }
+.s-inhalt[lang="en"] .s-sig-bez { letter-spacing: .04em; }
+.s-ueber .s-unterschrift .s-zu-kontakt { align-self: baseline; margin: 0; }
+.s-ueber .s-text:lang(en), .s-inhalt[lang="en"] .s-text { line-height: min(var(--ue-zeile, 1.9), 1.65); text-justify: inter-word; }
+.s-karte { margin: 0; padding: 0; width: 100%; }
+.s-ueber .s-karte { margin-top: 12px; }
+/* Visitenkarte (Korrektur v4): Bezeichnung LINKSbündig, Wert RECHTSbündig – zusammen ein geschlossener Block zwischen
+   den haarfeinen Linien, mittig auf der Seite (聯絡 und die Zeile 創始合夥人 auf 關於) */
+.s-k-zeile {
+  display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 2em; align-items: baseline;
+  border-top: 1px solid var(--linie);
+}
+.s-k-zeile:last-child { border-bottom: 1px solid var(--linie); }
+.s-k-bez { margin: 0; padding: .75em 0; font-size: 15px; letter-spacing: .1em; opacity: .55; text-align: left; white-space: nowrap; }
+.s-inhalt[lang="en"] .s-k-bez { letter-spacing: .03em; }
+.s-k-wert { margin: 0; padding: .55em 0; font-size: 19px; overflow-wrap: anywhere; text-align: right; }
+.s-ueber .s-k-wert { font-size: 17px; }
+.s-k-wert a { color: var(--text); text-decoration: none; display: inline-block; }
+@media (hover: hover) { .s-k-wert a:hover { opacity: .62; } }
+.s-k-name { display: block; }
+/* 聯絡 – Kopf (Feinschliff Teil 7): unprofessional.studio in der Logo-Schrift, mittig über der obersten Linie */
+.s-logo { --s-logo: 30px; align-self: center; margin: 0 0 1.5em; color: var(--text); line-height: 0;
+  width: calc(var(--s-logo) * var(--s-logo-b, 10)); height: calc(var(--s-logo) * var(--s-logo-h, 1)); }
+.s-logo svg { display: block; width: 100%; height: 100%; fill: currentColor; overflow: visible; }
+@media (max-width: 760px) { .s-logo { --s-logo: 24px; margin-bottom: 1.1em; } }
+.s-fuss { margin: 1.6em 0 0; font-size: 14px; letter-spacing: .06em; opacity: .55; text-align: center; }
+.s-zu-kontakt {
+  align-self: center; margin: 1.1em 0 0; padding: 0; border: 0; background: transparent; color: var(--text);
+  font-family: var(--f-text); font-weight: var(--f-text-w, 400); font-size: 14px; letter-spacing: .1em; opacity: .55;
+  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .35em;
+}
+@media (hover: hover) { .s-zu-kontakt:hover { opacity: 1; } }
+@media (max-width: 760px) {
+  .s-inhalt.s-ueber, .s-inhalt.s-kontakt { font-size: 16px; }
+  .s-k-zeile { column-gap: 1em; }
+  .s-k-bez { font-size: 14px; }
+  .s-k-wert { font-size: 17px; padding: 0; }
+  .s-ueber .s-k-wert { font-size: 16px; }
+  .s-k-wert a { display: flex; align-items: center; justify-content: flex-end; text-align: right; min-height: 48px; }   /* Tippfläche ≥ 44 px */
+  .s-kontakt .s-k-wert:not(:has(a)), .s-ueber .s-k-wert { padding: .55em 0; }
+  .s-zu-kontakt { min-height: 44px; }
 }

@@ -4,7 +4,14 @@
    Kopfzeile: 圖集 = zufällige Mischung (dieselbe Stelle wie vorher), 作品 = Anfang der Projektliste, 關於 / 聯絡 = Seite.
    Esc / X führen eine Stufe zurück. Jede Stufe hat einen Eintrag im Browserverlauf; geht es zu einem Zustand, der im
    Verlauf schon hinter uns liegt, geht die Seite dorthin zurück (so stimmt auch die Zurück-Taste des Browsers).
-   Adresse: #/projects, #/projects/<Projekt>, #/projects/<Projekt>/<Seite> (bzw. …/text) – frühere #/p/… gelten weiter. */
+   Adresse: #/projects, #/projects/<Projekt>, #/projects/<Projekt>/<Seite> (bzw. …/text) – frühere #/p/… gelten weiter.
+
+   Navigation neu (Auftrag v4, config.js → leiste.nav): Es gibt nur EINE Seite, die Galerie. Alles andere liegt als
+   Ebene darüber, der Knopf unten rechts führt immer zurück:
+     圖集 (Menü: 作品 · 關於 · 聯絡) ──作品──▶ Projektliste (f 'liste', Adresse #/projects) ──Projekt──▶ Projektansicht
+     圖集 ──Bildklick──▶ Projektansicht (v 'werke', NUR dieses Projekt) ──Bild──▶ Großansicht
+   Projektansicht → Pfeil: immer zurück zur Galerie an dieselbe Stelle (aus der Liste geöffnet, ersetzt das Projekt den
+   Listeneintrag im Verlauf – Browser-Zurück führt also ebenfalls zur Galerie). Großansicht → X: zurück ins Projekt. */
 (function () {
   'use strict';
   var G = window.G, C = G.C;
@@ -22,7 +29,7 @@
     function gleich(a, b) { return a.v === b.v && a.p === b.p && a.b === b.b && a.f === b.f; }
     function adresse(z) {
       var basis = location.pathname + location.search;
-      if (z.v === 'galerie') return basis;
+      if (z.v === 'galerie') return z.f === 'liste' ? basis + '#/projects' : basis;
       if (z.p == null || !G.projekte[z.p]) return basis + '#/projects';
       var p = G.projekte[z.p], id = '#/projects/' + encodeURIComponent(p.id);
       if (z.b == null) return basis + id;
@@ -31,9 +38,10 @@
     function ausAdresse() {
       var m = /^#\/(projects|p)(?:\/([^/]+)(?:\/(\d+|text))?)?\/?$/.exec(location.hash || '');
       if (!m) return GALERIE;
-      if (!m[2]) return zustand('werke');
+      var liste = G.navNeu() ? zustand('galerie', null, null, 'liste') : zustand('werke');   // neu: #/projects = Projektliste
+      if (!m[2]) return liste;
       var pi = G.projektIndex(decodeURIComponent(m[2]));
-      if (pi < 0) return zustand('werke');
+      if (pi < 0) return liste;
       var p = G.projekte[pi], b = null;
       if (m[3] === 'text') b = G.hatText(p) ? p.bilder.length : null;
       else if (m[3]) { b = Number(m[3]) - 1; if (!(b >= 0 && b < G.seitenZahl(p))) b = null; }
@@ -68,6 +76,7 @@
       var alt = jetzt;
       jetzt = neu;
       G.leiste.setzen(neu.f || neu.v);
+      G.leiste.ansicht(neu);                            // Symbol im Knopf (Menü / X / Pfeil) und Namens-Pille
       var p = Promise.resolve();
       // 1. 關於 / 聯絡 schließt
       if (alt.f && !neu.f) p = p.then(function () { return G.seiten.ueberblendung(null); });
@@ -83,6 +92,9 @@
         p = p.then(function () {
           return neu.v === 'werke' ? G.wechsel.galerieZuWerke(neu.p, opt.anker) : G.wechsel.werkeZuGalerie();
         });
+      } else if (neu.v === 'werke' && neu.p !== alt.p && G.navNeu()) {
+        // neu: ein anderes Projekt (nur über den Verlauf möglich) – über die Galerie dorthin
+        p = p.then(function () { return G.wechsel.werkeZuGalerie(); }).then(function () { return G.wechsel.galerieZuWerke(neu.p, null); });
       } else if (neu.v === 'werke' && neu.p !== alt.p && neu.b == null && alt.b == null) {
         p = p.then(function () { G.werke.scrollen(G.werke.zielScroll(neu.p), true); });
       }
@@ -161,6 +173,7 @@
       history.replaceState({ s: sitzung, t: 0 }, '', adresse(basis));
       jetzt = soll = basis;
       G.leiste.setzen(basis.v, true);
+      G.leiste.ansicht(basis);
 
       function weiter() {
         gestartet = true;
@@ -168,7 +181,7 @@
           G.wand.werkeVorladen();
           G.nachladen.start();
         }, 600);
-        if (ziel.b != null) setTimeout(function () { gehe(ziel, 'push'); }, 200);
+        if (ziel.b != null || ziel.f) setTimeout(function () { gehe(ziel, 'push'); }, 200);
       }
       if (!(G.ladeschirm && G.ladeschirm.noetig())) {
         var erste = basis.v === 'galerie' ? G.wand.zeigen() : G.wechsel.werkeDirekt(basis.p, ziel.b);
@@ -214,12 +227,13 @@
     function schriftenBereit() {
       if (!document.fonts || !document.fonts.load) return Promise.resolve();
       var w = ['galerie', 'werke', 'ueber', 'kontakt'].map(function (k) { return G.kopfWort(k); }).join('');
+      var rollen = ['menue', 'name', 'text'].map(function (b) { var f = G.schrift(b); return document.fonts.load(f.gewicht + ' 18px "' + f.name + '"', w); });
       return Promise.race([Promise.all([document.fonts.load('700 64px "Studio TC"', w), document.fonts.load('700 32px Heros', 'Gallery'),
-        document.fonts.load('400 17px Heros', 'Projects')]).then(null, function () {}), G.warte(6000)]);
+        document.fonts.load('400 17px Heros', 'Projects')].concat(rollen)).then(null, function () {}), G.warte(6000)]);
     }
     /** Nach dem Flug in den Punkt: die Bilder tauchen einzeln in zufälliger Reihenfolge auf, die Leiste blendet ein. */
     function auftauchen(v, freigeben, quadratSteht, spaeter) {
-      var L = C.ladeschirm, opt = { hub: 0, dauer: L.bildDauer, gesamt: L.gesamt, versatzMin: L.versatzMin, versatzMax: L.versatzMax, kurve: G.kurve.rein };
+      var L = C.ladeschirm, opt = G.auftauchenOpt();
       if (quadratSteht) G.leiste.erscheinen(0);             // (4: das Quadrat stand schon da, 選 blendet ein)
       else if (spaeter) spaeter.then(function () { G.leiste.erscheinen(L.leisteEin); });   // 5 Fenster: erst wenn es alles füllt
       else G.leiste.erscheinen(L.leisteEin);
@@ -268,6 +282,14 @@
       /** Klick auf ein Feld der Kopfzeile. */
       kopfKlick: function (id) {
         if (!gestartet) return;
+        if (G.navNeu()) {
+          // neu: das Menü gibt es nur in der Galerie – 作品 öffnet die Projektliste, 關於 / 聯絡 ihre Ebene
+          var f = id === 'werke' ? 'liste' : (id === 'ueber' || id === 'kontakt') ? id : null;
+          if (!f) { if (soll.v !== 'galerie' || soll.f || soll.b != null) navigieren(GALERIE, 'push'); return; }
+          if (soll.f === f) return;
+          gehe(zustand('galerie', null, null, f), soll.f ? 'replace' : 'push');
+          return;
+        }
         if (id === 'ueber' || id === 'kontakt') {
           if (soll.f === id) { zurueck(); return; }                 // nochmal tippen schließt
           gehe(zustand(soll.v, soll.p, null, id), soll.f ? 'replace' : 'push');
@@ -282,6 +304,11 @@
           return;
         }
         navigieren(zustand('werke'), 'push');
+      },
+      /** Projektliste (neu): Projekt pi öffnen – die Liste schließt, die Bilder des Projekts ordnen sich an. */
+      projektOeffnen: function (pi) {
+        if (!gestartet || !G.projekte[pi]) return;
+        gehe(zustand('werke', pi), soll.f === 'liste' ? 'replace' : 'push');
       },
       /** Klick auf ein Bild in 圖集: die Galerie sortiert sich zu 作品 um, beim Block dieses Projekts. */
       galerieKlick: function (pi, anker) {

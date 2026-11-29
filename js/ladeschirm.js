@@ -948,6 +948,9 @@
       var defs = svgEl('defs', {}), kennung = 'ls5c' + (++nr) + '-';
       svg.appendChild(defs);
       var punkt = G.el('div', 'ls5-punkt');
+      // Auftrag v4: Knopf als Kreis → der Punkt im Logo ist ebenfalls ein Kreis, Zoom und Fenster wachsen aus ihm
+      var kreis = zoom && G.istKreis();
+      if (kreis) punkt.classList.add('ls5-kreis');
       var zsvg = svgEl('svg', { 'class': 'ls5-zahl', 'aria-hidden': 'true', focusable: 'false' }), zahl = svgEl('g', {});
       zsvg.appendChild(zahl);
       if (!zoom) punkt.appendChild(zsvg);
@@ -994,7 +997,7 @@
       var N = plaetze.length;
 
       var api = G.ladeschirm;
-      var stand = api._stand = { variante: 5, richtung: T.richtung5, schrift: T.schrift5, schnitt: T.schnitt5, anzeige: 0, echt: 0,
+      var stand = api._stand = { variante: 5, richtung: T.richtung5, schrift: T.schrift5, schnitt: T.schnitt5, wirbelArt: wirbelArt, kreis: kreis, anzeige: 0, echt: 0,
         phase: 'schrift', start: start, n: n, zahl: '', gezeigt: 0, plaetze: [], punkt: null, rechteck: null };
 
       /** Lage jetzt (px): Schriftgröße, Zeilen, Punkt, Ziel des Rechtecks (Randabstand des Knopfs), der Knopf selbst. */
@@ -1133,8 +1136,13 @@
       /** Loch (Fenster) im Ladebildschirm: alles außer dem Rechteck r bleibt (evenodd). */
       function loch(r, m) {
         var W = m.W + 2, H = m.H + 2, f = function (v) { return v.toFixed(2) + 'px'; };
-        el.style.clipPath = 'polygon(evenodd, -2px -2px, ' + W + 'px -2px, ' + W + 'px ' + H + 'px, -2px ' + H + 'px, -2px -2px, ' +
-          f(r.l) + ' ' + f(r.t) + ', ' + f(r.r) + ' ' + f(r.t) + ', ' + f(r.r) + ' ' + f(r.b) + ', ' + f(r.l) + ' ' + f(r.b) + ', ' + f(r.l) + ' ' + f(r.t) + ')';
+        var innen = f(r.l) + ' ' + f(r.t) + ', ' + f(r.r) + ' ' + f(r.t) + ', ' + f(r.r) + ' ' + f(r.b) + ', ' + f(r.l) + ' ' + f(r.b) + ', ' + f(r.l) + ' ' + f(r.t);
+        if (kreis) {                                   // rundes Loch (Vieleck mit 72 Ecken – bei dieser Größe glatt)
+          var cx = (r.l + r.r) / 2, cy = (r.t + r.b) / 2, rr = (r.r - r.l) / 2, pk = [];
+          for (var i = 0; i <= 72; i++) { var w = -Math.PI / 2 + i * Math.PI * 2 / 72; pk.push(f(cx + rr * Math.cos(w)) + ' ' + f(cy + rr * Math.sin(w))); }
+          innen = pk.join(', ');
+        }
+        el.style.clipPath = 'polygon(evenodd, -2px -2px, ' + W + 'px -2px, ' + W + 'px ' + H + 'px, -2px ' + H + 'px, -2px -2px, ' + innen + ')';
       }
       // Fenster: das Versprechen löst schon beim Öffnen des Fensters auf (die Bilder tauchen auf); api.nachher() löst auf,
       // wenn das Fenster alles füllt (dann erscheint der Menüknopf mit 選)
@@ -1190,7 +1198,8 @@
             } else {
               u = Math.min(1, (jetzt - t1) / df);
               var cxf = (start5.l + start5.r) / 2, cyf = (start5.t + start5.b) / 2;
-              var f0 = start5.r - start5.l, f1 = 2 * Math.max(cxf, m.W - cxf, cyf, m.H - cyf) + 4;
+              var f0 = start5.r - start5.l, f1 = kreis ? 2 * Math.hypot(Math.max(cxf, m.W - cxf), Math.max(cyf, m.H - cyf)) + 4
+                : 2 * Math.max(cxf, m.W - cxf, cyf, m.H - cyf) + 4;
               var ff = f0 + (f1 - f0) * G.kurveFn('wandel')(u);
               rf = { l: cxf - ff / 2, t: cyf - ff / 2, r: cxf + ff / 2, b: cyf + ff / 2 };
             }
@@ -1208,7 +1217,8 @@
             var dz = G.bewegung(T.zoom5);
             u = dz ? Math.min(1, (jetzt - t1) / dz) : 1;
             var cx = (start5.l + start5.r) / 2, cy = (start5.t + start5.b) / 2, d0 = start5.r - start5.l;
-            var d1 = 2 * Math.max(cx, m.W - cx, cy, m.H - cy) + 4;   // um die gemessene Mitte, bis alles bedeckt ist
+            var d1 = kreis ? 2 * Math.hypot(Math.max(cx, m.W - cx), Math.max(cy, m.H - cy)) + 4   // Kreis: bis zur fernsten Ecke
+              : 2 * Math.max(cx, m.W - cx, cy, m.H - cy) + 4;   // um die gemessene Mitte, bis alles bedeckt ist
             if (!dz && G.modus === 'reduziert') {         // Bewegung reduzieren: nur blenden
               var tb = G.blende(T.zoom5);
               u = Math.min(1, (jetzt - t1) / tb);

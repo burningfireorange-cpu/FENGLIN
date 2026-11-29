@@ -4,7 +4,12 @@
      Palette    Fontshare · bisher, dazu beide Farben der aktiven Palette (gilt überall)
      Sprache    中 · EN
      Abstand    10 · 20 · 30 · 40 px (Bildabstand, Seitenrand, Abstand zwischen den Projektblöcken)
-     Navigation Menüquadrat (Standard) · alte Leiste rechts (nur PC)
+     Navigation neu (Galerie als Zuhause, Standard) · alt (4 Reiter); Knopf unten · alte Leiste rechts (nur alt, PC)
+     關於 Satz  Zeilenabstand, Zeichenabstand, Größe der Einleitung (live)
+     Übergang   Einblenden (Standard) · Umsortieren (bisher) – Galerie ↔ Projekt
+     Form       Quadrat/Rechteck (Standard) · Kreis/Pille – Knopf samt Leiste, beide mit Symbolen; Kreis: Randabstand, Schatten
+     Pille      Glas (Standard, wie gauge) · deckend; Unschärfe und Deckkraft des Glases live
+     Schrift    je Bereich (Menü/Pille, Projektnamen, Texte) Noto Sans TC · Noto Serif TC · Taipei, Light/Regular/Medium
      Scrollen   Mausrad weich an/aus (Anzeige: zuletzt erkannt Mausrad oder Trackpad)
      Laden      Ladebildschirm 5 / 4 / 1 / 2 / 3 / 3a, Schalter von 5 (Schrift, Richtung, Schnitt), Zeiten, Größen, Blöcke und die Abdunklung (3), Zahl an/aus (3),
                 Hinweis, wenn 3 nicht wie gewählt laufen kann (z. B. Stufen-Fassungen fehlen), „erneut abspielen“
@@ -137,10 +142,53 @@
         function () { return Number(G.wahl.get('abstand')); },
         function (w) { G.wahl.set('abstand', w); });
 
-      // Navigation: Menüquadrat (Standard) oder die alte Leiste rechts (nur PC, zum Vergleich)
-      gruppe(reihe('navigation', 'Navigation'), [['quadrat', 'Menüquadrat'], ['leiste', 'alte Leiste']],
+      // Navigation (Auftrag v4): neu = die Galerie ist das Zuhause (Menü 作品 · 關於 · 聯絡, Projektansicht nur ein Projekt);
+      // alt = die 4 Reiter wie bisher (作品 = alle Projekte untereinander) – dort auch die alte Leiste rechts
+      var nr = reihe('nav', 'Navigation');
+      gruppe(nr, [['neu', 'neu'], ['alt', 'alt (4 Reiter)']],
+        function () { return G.navNeu() ? 'neu' : 'alt'; },
+        function (w) { if (w === G.wahl.get('nav')) return; G.leiste.menue(false); G.wahl.set('nav', w); navNeuLaden(); });
+      gruppe(nr, [['quadrat', 'Knopf unten'], ['leiste', 'alte Leiste (nur alt)']],
         function () { return G.wahl.get('navigation') === 'leiste' ? 'leiste' : 'quadrat'; },
         function (w) { G.leiste.menue(false); G.wahl.set('navigation', w); });
+      // 關於 – Satz (Korrektur v4): Zeilenabstand, Zeichenabstand, Größe der Einleitung
+      var ur = reihe('ueberSatz', '關於 Satz');
+      zahl(ur, 'ueberZeile', 'Zeilenabstand', { einheit: '× Schrift', schritt: 0.05, max: 4 });
+      zahl(ur, 'ueberZeichen', 'Zeichenabstand', { einheit: 'em', schritt: 0.01, max: 0.5 });
+      zahl(ur, 'ueberEinleitung', 'Einleitung', { einheit: '× Schrift', schritt: 0.02, max: 2 });
+      // Übergang Galerie ↔ Projekt (Korrektur v4): Einblenden (nur das angeklickte Bild gleitet) oder Umsortieren (bisher)
+      gruppe(reihe('uebergang', 'Übergang'), [['einblenden', 'Einblenden'], ['umsortieren', 'Umsortieren']],
+        function () { return G.wahl.get('uebergang') === 'umsortieren' ? 'umsortieren' : 'einblenden'; },
+        function (w) { G.wahl.set('uebergang', w); });
+      // Knopf: Kreis mit Symbolen (Standard) oder das bisherige Quadrat mit 選; Pille: Glas (wie gauge) oder deckend
+      var fr = reihe('form', 'Form');
+      gruppe(fr, [['quadrat', 'Quadrat/Rechteck'], ['kreis', 'Kreis/Pille']],
+        function () { return G.istKreis() ? 'kreis' : 'quadrat'; },
+        function (w) { G.leiste.menue(false); G.wahl.set('knopfForm', w); });
+      zahl(fr, 'kreisAbstand', 'Kreis: Randabstand', { einheit: '× bisher', schritt: 0.1, max: 5 });
+      zahl(fr, 'kreisSchatten', 'Kreis: Schatten', { einheit: '0–1', schritt: 0.02, max: 1 });
+      var pr2 = reihe('pille', 'Pille');
+      gruppe(pr2, [['glas', 'Glas'], ['deckend', 'deckend']],
+        function () { return G.wahl.get('pille') === 'deckend' ? 'deckend' : 'glas'; },
+        function (w) { G.wahl.set('pille', w); });
+      zahl(pr2, 'glasUnschaerfe', 'Unschärfe', { einheit: 'px', schritt: 1, max: 60 });
+      zahl(pr2, 'glasDeckkraft', 'Deckkraft', { einheit: '0–1', schritt: 0.02, max: 1 });
+      // Schrift (Auftrag v4, Nachtrag A): je Bereich Noto Sans TC / Noto Serif TC / Taipei Sans TC / 源樣明體 GenYoMin /
+      // 源雲明體 GenWanMin (TW), dazu die Strichstärke
+      var sr2 = reihe('schrift', 'Schrift');
+      [['fMenue', 'Menü'], ['fName', 'Projektnamen (auch am Knopf)'], ['fText', 'Texte (關於/聯絡/Liste)']].forEach(function (x) {
+        var r = G.el('div', 'wz-knoepfe-innen');
+        r.appendChild(G.el('span', 'wz-beschr', x[1]));
+        sr2.appendChild(r);
+        gruppe(sr2, [['sans', 'Noto Sans'], ['serif', 'Noto Serif'], ['taipei', 'Taipei'], ['genyo', '源樣明體'], ['genwan', '源雲明體']],
+          function () { return G.wahl.get(x[0]); }, function (w) { G.wahl.set(x[0], w); }, 'wz-klein');
+        gruppe(sr2, [[300, 'Light'], [400, 'Regular'], [500, 'Medium']],
+          function () { return Number(G.wahl.get(x[0] + 'W')); }, function (w) { G.wahl.set(x[0] + 'W', w); }, 'wz-klein');
+      });
+      sr2.appendChild(G.el('span', 'wz-unter', 'Taipei gibt es nur in Bold. Logo bleibt Satoshi Bold.'));
+      /** Navigation umgeschaltet: neu laden (Ansichten und Adressen sind je Fassung anders gebaut) – an derselben Stelle
+          wäre es unnötig kompliziert; die Wahl bleibt gemerkt. */
+      function navNeuLaden() { setTimeout(function () { location.href = location.pathname + location.search; }, 60); }
 
       // Menü: ein Zeichen je Bereich (圖 · 案 · 人 · 聯) oder zwei (圖集 · 作品 · 關於 · 聯絡) – nur Modus 中
       gruppe(reihe('menuezeichen', 'Menü'), [[1, '1 Zeichen'], [2, '2 Zeichen']],
